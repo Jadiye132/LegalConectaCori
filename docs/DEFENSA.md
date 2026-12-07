@@ -1,0 +1,13 @@
+# Guion para presentar LegalConecta
+
+Duración orientativa: 6 a 8 minutos. Inicia la aplicación y carga los datos de demostración antes de exponer. Usa tres perfiles de navegador diferentes para conservar simultáneamente las sesiones de administrador, cliente y abogado. Dos pestañas del mismo perfil comparten la cookie de sesión.
+
+1. **Presenta el problema.** “Una persona en Cochabamba necesita orientación para un divorcio. En LegalConecta puede buscar profesionales por especialidad y ciudad, verificar su formación y conocer la experiencia de otros clientes”. En Inicio selecciona Derecho familiar y Cochabamba.
+2. **Muestra quién aparece en el directorio.** Abre el perfil de Valeria Rojas. Señala la matrícula revisada a través del indicador de aprobación, la formación y las reseñas. En una instalación recién preparada Valeria tiene dos reseñas y un promedio de 4,5.
+3. **Solicita atención como cliente.** Inicia sesión como `cliente@demo.test`. Abre Valeria, pulsa Solicitar atención y envía una nueva consulta familiar con asunto identificable. Muestra su estado Pendiente y el botón para cancelarla. Si comenzaste sin sesión, el sitio conserva el abogado elegido.
+4. **Responde como abogada.** Entra como `abogada@demo.test`. En Solicitudes y casos abre la consulta, acepta el caso y envía un mensaje. Agrega una nota privada. En la sesión de cliente actualiza la conversación para ver el mensaje. Avanza el caso a En curso y después a Finalizado.
+5. **Cierra el recorrido de confianza.** Desde la cuenta del cliente abre el caso finalizado, deja 5 estrellas y un comentario. Vuelve al perfil público de Valeria. Si partiste de la semilla original, verás tres reseñas y el promedio redondeado a 4,7.
+6. **Muestra el control del administrador.** Con `admin@demo.test` abre Postulaciones y revisa a Lucía Molina. Abre el título, solicita una corrección y escribe qué debe actualizar. Accede como `postulante@demo.test`, corrige, revisa el resumen y reenvía. En el panel administrativo aprueba la ficha y busca a Lucía en Sucre. Para mostrar una corrección sin preparar otra, Paula Méndez ya tiene una observación en la semilla.
+7. **Presenta la base de datos.** Abre SSMS y ejecuta las consultas de `db/MODELO.md`. Muestra cómo el mismo identificador de caso enlaza la consulta, su historial y su reseña. Actualiza el navegador o cierra y vuelve a iniciar sesión para mostrar que los cambios persisten.
+
+Para presentar la postulación completa desde cero, registra una cuenta nueva mediante “Quiero registrarme como abogado”. En `api/Demo` tienes una foto, un título, una matrícula y un CV de muestra. Guarda el borrador, recarga y continúa. Todos los perfiles, casos y documentos de la semilla son ficticios.

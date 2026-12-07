@@ -1,0 +1,22 @@
+bin/
+obj/
+node_modules/
+dist/
+correo-local/
+.env
+.env.local
+appsettings.Development.json
+*.user
+*.mdf
+*.ldf
+__pycache__/
+
+# Archivos locales de Visual Studio, credenciales y respaldos
+.vs/
+*.suo
+.env.*
+!.env.example
+*.bak
+*.pfx
+*.publishsettings
+*.pubxml.user

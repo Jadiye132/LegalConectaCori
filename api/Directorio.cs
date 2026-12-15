@@ -64,6 +64,8 @@ public static class Directorio
                     x.Nombre,
                     x.Ciudad,
                     x.Anios,
+                    x.Presentacion,
+                    x.Horarios,
                     x.Modalidad,
                     x.Disponible,
                     x.Persona.Demo,

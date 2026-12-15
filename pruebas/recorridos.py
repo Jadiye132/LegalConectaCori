@@ -26,16 +26,14 @@ class Sesion:
         b='----LC'+TAG
         raw=(f'--{b}\r\nContent-Disposition: form-data; name="tipo"\r\n\r\n{tipo}\r\n--{b}\r\nContent-Disposition: form-data; name="archivo"; filename="{name}"\r\nContent-Type: application/octet-stream\r\n\r\n').encode()+blob+f'\r\n--{b}--\r\n'.encode()
         return self.request('/documentos','POST',raw,headers={'Content-Type':'multipart/form-data; boundary='+b})
-def main():
-    admin,ab,cl,otro,invitado=[Sesion() for _ in range(5)]
-    admin.login('admin');cl.login('cliente');otro.login('cliente2')
-    correo='prueba-'+TAG+'@demo.test'
-    ab.request('/registro','POST',{'nombre':'Profesional '+TAG,'email':correo,'password':PASSWORD,'rol':'Administrador'})
+def nueva_postulacion(admin,ab,cl,otro,invitado,tag):
+    correo='prueba-'+tag+'@demo.test'
+    ab.request('/registro','POST',{'nombre':'Profesional '+tag,'email':correo,'password':PASSWORD,'rol':'Administrador'})
     assert ab.request('/yo')['rol']=='Cliente'
     ab.request('/admin/resumen',status=403);invitado.request('/casos',status=401)
     fid=ab.request('/postulacion/iniciar','POST')['id']
     area=next(x['id'] for x in cl.request('/especialidades') if x['nombre']=='Derecho familiar')
-    form=dict(nombre='Profesional '+TAG,telefono='70012345',ciudad='Cochabamba',departamento='Cochabamba',direccion='Oficina de pruebas',matricula='PR-'+TAG,entidad='Prueba',anios=8,presentacion='Divorcios y guarda.',idiomas='Español',modalidad='Ambas',horarios='De 9 a 16',disponible=True,areas=[area],estudios=[dict(titulo='Derecho',universidad='Universidad de prueba',pais='Bolivia',inicio='2010-02-01',fin='2014-12-01')],empleos=[dict(institucion='Estudio',cargo='Abogado',inicio='2016-01-01',fin=None,actualmente=True,funciones='Asesoría',areas='Familia')],respuestas=['Respuesta de demostración']*6,veracidad=True,condiciones=True)
+    form=dict(nombre='Profesional '+tag,telefono='70012345',ciudad='Cochabamba',departamento='Cochabamba',direccion='Oficina de pruebas',matricula='PR-'+tag,entidad='Prueba',anios=8,presentacion='Divorcios y guarda.',idiomas='Español',modalidad='Ambas',horarios='De 9 a 16',disponible=True,areas=[area],estudios=[dict(titulo='Derecho',universidad='Universidad de prueba',pais='Bolivia',inicio='2010-02-01',fin='2014-12-01')],empleos=[dict(institucion='Estudio',cargo='Abogado',inicio='2016-01-01',fin=None,actualmente=True,funciones='Asesoría',areas='Familia')],respuestas=['Respuesta de demostración']*6,veracidad=True,condiciones=True)
     ab.request('/postulacion','PUT',form);assert ab.request('/postulacion')['matricula']==form['matricula']
     ab.request('/postulacion?enviar=true','PUT',form,status=400)
     for tipo,name in [('Foto','retrato1.jpg'),('CV','CV.pdf'),('Titulo','Titulo.pdf'),('Matricula','Matricula.pdf')]:
@@ -44,7 +42,15 @@ def main():
     invitado.request('/abogados/'+str(fid),status=404)
     otro.request('/documentos/'+str(doc['id']),status=404)
     assert admin.request('/documentos/'+str(doc['id'])).startswith(b'%PDF')
+    return correo,fid,form,area
+
+def main():
+    admin,ab,cl,otro,invitado=[Sesion() for _ in range(5)]
+    admin.login('admin');cl.login('cliente');otro.login('cliente2')
+    correo,fid,form,area = nueva_postulacion(admin,ab,cl,otro,invitado,TAG)
     path='/admin/postulaciones/'+str(fid)
+    for decision in ['Requiere correcciones','Rechazada']:
+        admin.request(path,'POST',dict(estado=decision,motivo='   '),400)
     admin.request(path,'POST',dict(estado='Requiere correcciones',motivo='Amplía la presentación.'),204)
     assert ab.request('/postulacion')['revisiones'][0]['motivo']=='Amplía la presentación.'
     form['presentacion']+=' Asistencia familiar.';ab.request('/postulacion?enviar=true','PUT',form)
@@ -85,7 +91,7 @@ def main():
     solicitud['adjuntos']=[]
     for estado,actor in [('Cancelado',cl),('Rechazado',ab)]:
         case=cl.request('/casos','POST',solicitud)['id'];actor.request(f'/casos/{case}/estado','POST',dict(estado=estado,motivo='Motivo de prueba'),204)
-    uid=ab.request('/yo')['id'];admin.request(f'/admin/usuarios/{uid}','PUT',dict(activo=False),204)
+    uid=ab.request('/yo')['id'];admin.request(f'/admin/usuarios/{uid}','PUT',dict(activo=False,motivo="Documentación en revisión"),204)
     ab.request('/yo',status=401);cl.request(f'/abogados/{fid}',status=404)
     admin.request(f'/admin/usuarios/{uid}','PUT',dict(activo=True),204)
     assert cl.request('/avisos')

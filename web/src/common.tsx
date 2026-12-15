@@ -74,24 +74,42 @@ export async function api<T = any>(
     )
   return data
 }
-export function useDatos<T = any>(path: string, rev = 0) {
+export function useDatos<T = any>(path: string, rev = 0, intervalo = 0) {
   const [s, set] = useState<{ data?: T; error?: string; key: string }>({
     key: '',
   })
   const key = path + '|' + rev
   useEffect(() => {
-    let live = true
-    api<T>(path)
-      .then((data) => {
+    let live = true,
+      ocupado = false
+    const cargar = async () => {
+      if (ocupado) return
+      ocupado = true
+      try {
+        const data = await api<T>(path)
         if (live) set({ key, data })
-      })
-      .catch((e) => {
-        if (live) set({ key, error: e.message })
-      })
+      } catch (e) {
+        if (live)
+          set({
+            key,
+            error:
+              e instanceof Error
+                ? e.message
+                : 'No se pudieron cargar los datos.',
+          })
+      } finally {
+        ocupado = false
+      }
+    }
+    void cargar()
+    const timer = intervalo ? window.setInterval(cargar, intervalo) : undefined
+    if (intervalo) window.addEventListener('focus', cargar)
     return () => {
       live = false
+      window.clearInterval(timer)
+      if (intervalo) window.removeEventListener('focus', cargar)
     }
-  }, [key, path])
+  }, [key, path, intervalo])
   return s.key === key ? s : { key }
 }
 export function Load({

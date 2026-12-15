@@ -25,7 +25,7 @@ public static class Casos
         return d.Set<Caso>().Where(c => c.ClienteId == uid || c.Ficha.PersonaId == uid);
     }
 
-    static async Task<Caso> Leer(int id, Datos d, ClaimsPrincipal u) =>
+    internal static async Task<Caso> Leer(int id, Datos d, ClaimsPrincipal u) =>
         await Mios(d, u)
             .Include(c => c.Cliente)
             .Include(c => c.Ficha)

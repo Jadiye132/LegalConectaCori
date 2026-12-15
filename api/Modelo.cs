@@ -140,6 +140,8 @@ public class Revision
 
 public class Caso
 {
+    public int ClienteLeido { get; set; }
+    public int AbogadoLeido { get; set; }
     public int Id { get; set; }
     public int ClienteId { get; set; }
     public Persona Cliente { get; set; } = null!;
@@ -187,6 +189,10 @@ public class Cambio
 
 public class Mensaje
 {
+    public bool? VideoLlamada { get; set; }
+    public int? Segundos { get; set; }
+    public int? ArchivoId { get; set; }
+    public ArchivoSala? Archivo { get; set; }
     public int Id { get; set; }
     public int CasoId { get; set; }
     public int AutorId { get; set; }
@@ -252,12 +258,30 @@ public class Aviso
     public DateTime Fecha { get; set; } = DateTime.UtcNow;
 }
 
+// Los identificadores de destino conservan el historial aunque se retire el registro.
+public class EventoAdmin
+{
+    public long Id { get; set; }
+    public DateTime Fecha { get; set; } = DateTime.UtcNow;
+    public int ResponsableId { get; set; }
+    public Persona Responsable { get; set; } = null!;
+    [MaxLength(32)] public string Modulo { get; set; } = "";
+    public int RegistroId { get; set; }
+    [MaxLength(160)] public string Referencia { get; set; } = "";
+    [MaxLength(64)] public string Accion { get; set; } = "";
+    [MaxLength(1000)] public string Motivo { get; set; } = "";
+}
+
 public class Datos(DbContextOptions<Datos> options)
     : IdentityDbContext<Persona, IdentityRole<int>, int>(options)
 {
     protected override void OnModelCreating(ModelBuilder b)
     {
         base.OnModelCreating(b);
+        b.Entity<EventoAdmin>().ToTable("ActividadAdministrativa", t =>
+            t.HasCheckConstraint("CK_Actividad_Motivo", "[Accion] NOT IN (N'Bloqueo',N'Rechazada',N'Requiere correcciones') OR LEN(LTRIM(RTRIM([Motivo]))) > 0"));
+        b.Entity<EventoAdmin>().HasIndex(x => new { x.Modulo, x.RegistroId, x.Id });
+        b.Entity<EventoAdmin>().HasIndex(x => x.Fecha);
         b.Entity<Persona>()
             .HasIndex(x => x.NormalizedEmail)
             .IsUnique()
@@ -343,6 +367,28 @@ public class Datos(DbContextOptions<Datos> options)
                 x.PersonaId,
                 x.Leido,
                 x.Fecha,
+            });
+        b.Entity<LlamadaActiva>().HasOne<Caso>().WithMany().HasForeignKey(x => x.CasoId);
+        b.Entity<LlamadaActiva>().HasOne<Persona>().WithMany().HasForeignKey(x => x.Origen);
+        b.Entity<LlamadaActiva>().HasOne<Persona>().WithMany().HasForeignKey(x => x.Destino);
+        b.Entity<LlamadaActiva>().HasIndex(x => x.CasoId).IsUnique();
+        b.Entity<Mensaje>().HasIndex(x => new { x.CasoId, x.Id });
+        b.Entity<ArchivoSala>().HasOne<Caso>().WithMany().HasForeignKey(x => x.CasoId);
+        b.Entity<Cuota>().HasOne<Caso>().WithMany().HasForeignKey(x => x.CasoId);
+        b.Entity<Cuota>().HasOne<ArchivoSala>().WithMany().HasForeignKey(x => x.QrId);
+        b.Entity<Cuota>().HasOne<ArchivoSala>().WithMany().HasForeignKey(x => x.ReciboId);
+        b.Entity<Cuota>().HasIndex(x => new { x.CasoId, x.Orden }).IsUnique();
+        b.Entity<Cuota>()
+            .ToTable("Cuotas", t =>
+            {
+                t.HasCheckConstraint(
+                    "CK_Cuota_Importe",
+                    "[Importe] > 0 AND [Orden] BETWEEN 1 AND 12"
+                );
+                t.HasCheckConstraint(
+                    "CK_Cuota_Recibo",
+                    "([Enviada] IS NULL AND [ReciboId] IS NULL AND [Confirmada] IS NULL) OR ([Enviada] IS NOT NULL AND [ReciboId] IS NOT NULL)"
+                );
             });
         foreach (var fk in b.Model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()))
             fk.DeleteBehavior = DeleteBehavior.NoAction;

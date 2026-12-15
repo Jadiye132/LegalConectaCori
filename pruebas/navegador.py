@@ -40,7 +40,17 @@ def main():
         expect(ab.get_by_text('El administrador está revisando tus credenciales.')).to_be_visible()
         def decidir(estado,motivo):
             ir(admin,'panel/postulaciones');admin.get_by_label('Buscar',exact=True).fill(TAG)
-            btn(admin,'Ver detalle').click();admin.get_by_label('Resultado').select_option(estado);admin.get_by_label('Observaciones o motivo').fill(motivo);btn(admin,'Registrar decisión').click()
+            btn(admin,'Revisar postulación').click()
+            btn(admin,'Trayectoria').click()
+            expect(admin.get_by_text('Derecho',exact=True)).to_be_visible()
+            btn(admin,'Entrevista').click()
+            btn(admin,'Rechazar postulación').click()
+            expect(btn(admin,'Confirmar decisión')).to_be_disabled()
+            btn(admin,'Cancelar').click()
+            aprobar=estado=='Aprobada'
+            btn(admin,'Aceptar postulación' if aprobar else 'Solicitar correcciones').click()
+            admin.get_by_role('dialog').locator('textarea').fill(motivo)
+            btn(admin,'Confirmar decisión').click()
             expect(admin.get_by_role('heading',name='Postulaciones',exact=True)).to_be_visible()
         decidir('Requiere correcciones','Revisa el teléfono de contacto.');ab.reload();expect(ab.get_by_text('Revisa el teléfono de contacto.')).to_be_visible()
         ab.get_by_label('Teléfono',exact=True).fill('71111222');btn(ab,'7 Revisión').click();btn(ab,'Enviar postulación').click()
@@ -53,11 +63,15 @@ def main():
         btn(cl,'Enviar solicitud').click();expect(cl.get_by_role('heading',name='Consulta '+TAG)).to_be_visible()
         ir(ab,'panel/casos');ab.get_by_role('link').filter(has_text='Consulta '+TAG).click()
         for estado in ['Aceptado','En curso','Finalizado']:
-            ab.get_by_label('Nuevo estado').select_option(estado);btn(ab,'Actualizar estado').click()
-            expect(ab.locator('main').get_by_text(estado,exact=True).first).to_be_visible()
+            if estado=='Aceptado': btn(ab,'Aceptar caso').click()
+            else:
+                ab.get_by_label('Nuevo estado').select_option(estado)
+                btn(ab,'Actualizar estado').click()
+            if estado != 'Aceptado': expect(ab.locator('main').get_by_text(estado,exact=True).first).to_be_visible()
             if estado=='Aceptado':
                 ab.get_by_label('Mensaje',exact=True).fill('Recibí tu consulta.');btn(ab,'Enviar mensaje').click();expect(ab.get_by_text('Recibí tu consulta.')).to_be_visible()
-        btn(cl,'Actualizar caso').click();cl.get_by_label('Comentario',exact=True).fill('Muy buena orientación.');btn(cl,'Publicar reseña').click()
+                caso=ab.url.split('#chat/')[1];ir(ab,'caso/'+caso)
+        ir(cl,'caso/'+caso);cl.get_by_label('Comentario',exact=True).fill('Muy buena orientación.');btn(cl,'Publicar reseña').click()
         expect(cl.get_by_text('Muy buena orientación.')).to_be_visible()
         ir(cl,'explorar');cl.get_by_label('Nombre o asunto').fill(TAG);cl.get_by_role('link',name='Ver perfil').click()
         expect(cl.get_by_text('Muy buena orientación.')).to_be_visible();expect(cl.get_by_text('(1 reseña)',exact=True)).to_be_visible()

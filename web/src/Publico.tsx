@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import {
+  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Search,
@@ -17,6 +18,8 @@ import {
   Star,
   ChevronRight,
   Gavel,
+  Pause,
+  Play,
 } from 'lucide-react'
 import {
   api,
@@ -92,6 +95,7 @@ export function Card({ x }: { x: Data }) {
           {x.anios} años de experiencia ·{' '}
           {x.disponible ? 'Disponible' : 'Agenda cerrada'}
         </p>
+        <p className="profileintro">{x.presentacion}</p>
         <Stars score={x.promedio} count={x.cantidad} />
         <a className="cardlink" href={'#perfil/' + x.id}>
           Ver perfil <ArrowUpRight size={17} />
@@ -100,108 +104,316 @@ export function Card({ x }: { x: Data }) {
     </article>
   )
 }
+const escenas = [
+  {
+    imagen: '/equipo.jpg',
+    lineas: ['Encuentra a tu', 'abogado ideal'],
+    accion: 'Explorar abogados',
+    destino: '#explorar',
+  },
+  {
+    imagen: '/acuerdo.jpg',
+    lineas: ['Tu caso,', 'paso a paso'],
+    accion: 'Abrir mis solicitudes',
+    destino: '#panel/casos',
+  },
+  {
+    imagen: '/justicia.jpg',
+    lineas: ['Asesoría legal', 'en toda Bolivia'],
+    accion: 'Cómo funciona',
+    destino: '#funcionamiento',
+  },
+]
+function Carrusel() {
+  const [indice, mostrar] = useState(0)
+  const [pausa, pausar] = useState(
+    () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
+  const [enFoco, enfocar] = useState(false)
+  const video = useRef<HTMLVideoElement>(null)
+  const touch = useRef<number | null>(null)
+  const { yo } = useSesion()
+  const escena =
+    indice === 1 && yo?.rol === 'Administrador'
+      ? {
+          ...escenas[1],
+          lineas: ['Gestiona el', 'directorio'],
+          accion: 'Abrir administración',
+          destino: '#panel',
+        }
+      : escenas[indice]
+  function mover(paso: number) {
+    mostrar((i) => (i + paso + escenas.length) % escenas.length)
+  }
+  useEffect(() => {
+    const elemento = video.current
+    if (indice === 2 && !pausa && !enFoco) void elemento?.play().catch(() => {})
+    else elemento?.pause()
+    if (pausa || enFoco) return
+    const timer = setTimeout(() => mover(1), 5000)
+    return () => clearTimeout(timer)
+  }, [indice, pausa, enFoco])
+  return (
+    <section
+      className={'escenario' + (pausa || enFoco ? ' quieto' : '')}
+      aria-label="Servicios de LegalConecta"
+      aria-roledescription="carrusel"
+      onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
+      onTouchEnd={(e) => {
+        if (touch.current !== null) {
+          const delta = e.changedTouches[0].clientX - touch.current
+          if (Math.abs(delta) > 65) mover(delta > 0 ? -1 : 1)
+          touch.current = null
+        }
+      }}
+    >
+      {escenas.map((e, i) => (
+        <div
+          className={'escena' + (indice === i ? ' visible' : '')}
+          key={e.imagen}
+          aria-hidden="true"
+        >
+          {i === 2 ? (
+            <video
+              ref={video}
+              playsInline
+              loop
+              muted
+              poster={e.imagen}
+              src="/justicia-en-movimiento.mp4"
+              preload="metadata"
+            />
+          ) : (
+            <img
+              src={e.imagen}
+              alt=""
+              fetchPriority={i === 0 ? 'high' : 'low'}
+            />
+          )}
+        </div>
+      ))}
+      <div
+        className="titular"
+        onFocus={() => enfocar(true)}
+        onBlur={() => enfocar(false)}
+      >
+        <h1 key={indice} aria-label={escena.lineas.join(' ') + '.'}>
+          <span>{escena.lineas[0]}</span>{' '}
+          <span>
+            {escena.lineas[1]}
+            <i>.</i>
+          </span>
+        </h1>
+        <a href={escena.destino} className="portada-enlace">
+          {escena.accion}
+          <ArrowUpRight size={18} />
+        </a>
+      </div>
+      <div className="wrap controles">
+        <div>
+          {escenas.map((e, i) => (
+            <button
+              type="button"
+              key={e.imagen}
+              aria-label={'Mostrar ' + e.lineas.join(' ')}
+              aria-pressed={i === indice}
+              onClick={() => mostrar(i)}
+            >
+              <span />
+            </button>
+          ))}
+        </div>
+        <div>
+          <button aria-label="Anterior" onClick={() => mover(-1)}>
+            <ArrowLeft />
+          </button>
+          <button
+            aria-label={pausa ? 'Reproducir animación' : 'Pausar animación'}
+            onClick={() => pausar(!pausa)}
+          >
+            {pausa ? <Play size={14} /> : <Pause size={14} />}
+          </button>
+          <button aria-label="Siguiente" onClick={() => mover(1)}>
+            <ArrowRight />
+          </button>
+        </div>
+      </div>
+    </section>
+  )
+}
+function Cifra({ valor }: { valor?: number }) {
+  const ref = useRef<HTMLElement>(null)
+  const [actual, set] = useState<number>()
+  useEffect(() => {
+    if (valor === undefined || !ref.current) return
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      set(valor)
+      return
+    }
+    let frame = 0
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      observer.disconnect()
+      const inicio = performance.now()
+      function sumar(t: number) {
+        const f = Math.max(0, Math.min(1, (t - inicio) / 1100))
+        set(Math.round(valor! * (1 - (1 - f) ** 3)))
+        if (f < 1) frame = requestAnimationFrame(sumar)
+      }
+      frame = requestAnimationFrame(sumar)
+    })
+    observer.observe(ref.current)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [valor])
+  return <strong ref={ref}>{actual ?? '—'}</strong>
+}
+const ejemplos: Record<string, string> = {
+  'Derecho familiar': 'Divorcio, guarda y asistencia familiar',
+  'Derecho laboral': 'Contratos, despidos y finiquitos',
+  'Derecho civil': 'Obligaciones y contratos entre particulares',
+  'Derecho penal': 'Denuncias, defensa y asesoramiento a víctimas',
+  'Derecho comercial': 'Empresas, sociedades y acuerdos',
+  'Derecho inmobiliario': 'Alquileres, compraventa y propiedad',
+  'Sucesiones y herencias': 'Testamentos y declaratoria de herederos',
+}
 export function Inicio() {
+  const portada = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (
+      !portada.current ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return
+    const observer = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas)
+          if (e.isIntersecting) {
+            e.target.classList.add('revelada')
+            observer.unobserve(e.target)
+          }
+      },
+      { rootMargin: '0px 0px 60px 0px' },
+    )
+    const observar = () =>
+      portada.current
+        ?.querySelectorAll('.specials a,.card,.steps>div,.prepara')
+        .forEach((el, i) => {
+          if (el.classList.contains('revelar')) return
+          el.classList.add('revelar')
+          el.setAttribute('style', '--retardo:' + (i % 4) * 65 + 'ms')
+          observer.observe(el)
+        })
+    const cambios = new MutationObserver(observar)
+    cambios.observe(portada.current, { childList: true, subtree: true })
+    observar()
+    return () => {
+      observer.disconnect()
+      cambios.disconnect()
+    }
+  }, [])
   const areas = useDatos('/especialidades'),
     ciudades = useDatos('/ciudades'),
     abogados = useDatos('/abogados')
   const [esp, se] = useState(''),
     [city, sc] = useState('')
   return (
-    <>
-      <section className="hero">
-        <div
-          className="heroart"
-          role="img"
-          aria-label="Escultura de la Justicia con su balanza"
-        />
-        <div className="wrap heroInner">
-          <div className="eyebrow">
-            <span />
-            Directorio jurídico de Bolivia
-          </div>
-          <h1>
-            Encuentra a tu
-            <br />
-            abogado <em>ideal.</em>
-          </h1>
-          <p>
-            Compara profesionales verificados y solicita atención según tu caso,
-            tu ciudad y tus necesidades.
-          </p>
-          <form
-            className="searchbar"
-            onSubmit={(e) => {
-              e.preventDefault()
-              go(
-                'explorar?' +
-                  new URLSearchParams({ especialidad: esp, ciudad: city }),
-              )
-            }}
-          >
-            <label>
-              <Scale />
-              <span>
-                Especialidad
-                <select value={esp} onChange={(e) => se(e.target.value)}>
-                  <option value="">Todas las especialidades</option>
-                  {areas.data?.map((x: Data) => (
-                    <option key={x.id} value={x.id}>
-                      {x.nombre}
-                    </option>
-                  ))}
-                </select>
-              </span>
-            </label>
-            <label>
-              <MapPin />
-              <span>
-                Ubicación
-                <select value={city} onChange={(e) => sc(e.target.value)}>
-                  <option value="">Toda Bolivia</option>
-                  {ciudades.data?.map((s: string) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-              </span>
-            </label>
-            <button>
-              <Search size={18} />
-              Buscar
-            </button>
-          </form>
-        </div>
-      </section>
-      <section className="wrap block">
-        <div className="sectionhead">
-          <div>
-            <div className="eyebrow">Áreas de práctica</div>
-            <h2>Explora por especialidad</h2>
-          </div>
-          <a className="textlink" href="#explorar">
-            Ver directorio <ArrowRight size={16} />
-          </a>
-        </div>
-        <Load s={areas}>
-          {(arr) => (
-            <div className="specials">
-              {arr.map((x: Data) => {
-                const I = icon(x.nombre)
-                return (
-                  <a key={x.id} href={'#explorar?especialidad=' + x.id}>
-                    <I />
-                    <span>
-                      {x.nombre
-                        .replace('Derecho ', '')
-                        .replace(/^./, (s: string) => s.toUpperCase())}
-                    </span>
-                    <ChevronRight size={15} />
-                  </a>
-                )
-              })}
+    <div className="portada" ref={portada}>
+      <Carrusel />
+      <section className="areas-rojas">
+        <div className="wrap block">
+          <div className="cabecera-areas">
+            <div>
+              <div className="eyebrow">Directorio jurídico de Bolivia</div>
+              <h2>Busca por especialidad</h2>
             </div>
-          )}
-        </Load>
+            <form
+              className="searchbar"
+              onSubmit={(e) => {
+                e.preventDefault()
+                go(
+                  'explorar?' +
+                    new URLSearchParams({ especialidad: esp, ciudad: city }),
+                )
+              }}
+            >
+              <label>
+                <Scale />
+                <span>
+                  Especialidad
+                  <select value={esp} onChange={(e) => se(e.target.value)}>
+                    <option value="">Todas las especialidades</option>
+                    {areas.data?.map((x: Data) => (
+                      <option key={x.id} value={x.id}>
+                        {x.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </span>
+              </label>
+              <label>
+                <MapPin />
+                <span>
+                  Ubicación
+                  <select value={city} onChange={(e) => sc(e.target.value)}>
+                    <option value="">Toda Bolivia</option>
+                    {ciudades.data?.map((s: string) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                  </select>
+                </span>
+              </label>
+              <button>
+                <Search size={18} />
+                Buscar
+              </button>
+            </form>
+          </div>
+          <Load s={areas}>
+            {(arr) => (
+              <div className="specials">
+                {arr.map((x: Data) => {
+                  const I = icon(x.nombre)
+                  return (
+                    <a key={x.id} href={'#explorar?especialidad=' + x.id}>
+                      <I />
+                      <span>
+                        {x.nombre
+                          .replace('Derecho ', '')
+                          .replace(/^./, (s: string) => s.toUpperCase())}
+                        <small>{ejemplos[x.nombre]}</small>
+                      </span>
+                      <ChevronRight size={15} />
+                    </a>
+                  )
+                })}
+                <a className="todas" href="#explorar">
+                  <span>Ver todos los abogados</span>
+                  <ArrowRight />
+                </a>
+              </div>
+            )}
+          </Load>
+        </div>
       </section>
+      <div className="directoryfacts">
+        <div className="wrap">
+          <div>
+            <Cifra valor={abogados.data?.total} />
+            <span>Profesionales</span>
+          </div>
+          <div>
+            <Cifra valor={areas.data?.length} />
+            <span>Especialidades</span>
+          </div>
+          <div>
+            <Cifra valor={ciudades.data?.length} />
+            <span>Ciudades</span>
+          </div>
+        </div>
+      </div>
       <section className="tinted">
         <div className="wrap block">
           <div className="sectionhead">
@@ -216,7 +428,7 @@ export function Inicio() {
           <Load s={abogados}>
             {(d) => (
               <div className="cards">
-                {d.items.slice(0, 3).map((x: Data) => (
+                {d.items.slice(0, 6).map((x: Data) => (
                   <Card key={x.id} x={x} />
                 ))}
               </div>
@@ -254,6 +466,39 @@ export function Inicio() {
             )
           })}
         </div>
+        <section className="prepara">
+          <img
+            loading="lazy"
+            src="/asesoria.jpg"
+            alt="Revisión de documentos en una consulta"
+          />
+          <div>
+            <div className="eyebrow">Antes de tu consulta</div>
+            <h2>Prepara tu encuentro</h2>
+            <details open>
+              <summary>¿Qué cuento en mi solicitud?</summary>
+              <p>
+                Resume qué ocurrió, anota las fechas importantes e indica qué
+                necesitas resolver. Añade tu ciudad y el horario en que puedes
+                conversar.
+              </p>
+            </details>
+            <details>
+              <summary>¿Cuándo puedo llamar al abogado?</summary>
+              <p>
+                Cuando acepte tu caso, abre Mis chats. Elige el teléfono o la
+                cámara y permite el acceso a tus dispositivos.
+              </p>
+            </details>
+            <details>
+              <summary>¿Cómo consulto mis pagos?</summary>
+              <p>
+                En el chat, abre Pagos. Allí verás las cuotas acordadas, los
+                comprobantes enviados y el saldo pendiente de confirmación.
+              </p>
+            </details>
+          </div>
+        </section>
         <div className="cta">
           <div>
             <h2>¿Ejerces la abogacía?</h2>
@@ -264,13 +509,18 @@ export function Inicio() {
           </LinkBtn>
         </div>
       </section>
-    </>
+    </div>
   )
 }
 export function Explorar({ favoritos = false }: { favoritos?: boolean }) {
   const initial = Object.fromEntries(params()),
     [f, set] = useState<Record<string, string>>(initial),
     [page, pg] = useState(1)
+  const resultados = useRef<HTMLDivElement>(null)
+  function cambiarPagina(p: number) {
+    pg(p)
+    resultados.current?.scrollIntoView({ block: 'start' })
+  }
   const upd = (k: string, v: string) => {
     set({ ...f, [k]: v })
     pg(1)
@@ -359,6 +609,7 @@ export function Explorar({ favoritos = false }: { favoritos?: boolean }) {
           Limpiar filtros
         </button>
       </div>
+      <div ref={resultados} className="inicio-resultados" />
       <Load s={lista}>
         {(d) => (
           <>
@@ -378,13 +629,16 @@ export function Explorar({ favoritos = false }: { favoritos?: boolean }) {
             )}
             {d.total > 6 && (
               <div className="actions">
-                <button disabled={page <= 1} onClick={() => pg(page - 1)}>
+                <button
+                  disabled={page <= 1}
+                  onClick={() => cambiarPagina(page - 1)}
+                >
                   Anterior
                 </button>
-                Página {d.pagina}
+                Página {d.pagina} de {Math.ceil(d.total / 6)}
                 <button
                   disabled={page * 6 >= d.total}
-                  onClick={() => pg(page + 1)}
+                  onClick={() => cambiarPagina(page + 1)}
                 >
                   Siguiente
                 </button>

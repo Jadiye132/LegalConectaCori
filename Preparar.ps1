@@ -34,7 +34,7 @@ try {
     Comprobar 'preparar los datos con Identity'
 } finally { Remove-Item Env:Demo__Password -ErrorAction SilentlyContinue }
 Push-Location web
-try { npm.cmd ci; Comprobar 'instalar React y Vite' } finally { Pop-Location }
+try { npm.cmd ci --include=dev; Comprobar 'instalar React y Vite' } finally { Pop-Location }
 Write-Host 'Base y aplicación preparadas.'
 Write-Host 'Terminal 1: .\IniciarApi.ps1'
 Write-Host 'Terminal 2: cd web; npm.cmd run dev'

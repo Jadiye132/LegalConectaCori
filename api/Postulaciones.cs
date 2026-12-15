@@ -44,7 +44,7 @@ public record SolicitudFicha(
     bool Condiciones
 );
 
-public record Decision(string Estado, string Motivo);
+public record Decision(string Estado, string Motivo, DateTime? Version = null);
 
 public record Visibilidad(bool Publicada, bool Disponible, string Horarios);
 
@@ -291,6 +291,7 @@ public static class Postulaciones
             f.Publicada,
             f.Nombre,
             f.Persona.Email,
+            f.Persona.Activo, f.Actualizada,
             f.Telefono,
             f.Ciudad,
             f.Departamento,

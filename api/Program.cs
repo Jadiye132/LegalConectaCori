@@ -57,8 +57,9 @@ builder.Services.ConfigureApplicationCookie(o =>
         );
     };
 });
-builder.Services.Configure<FormOptions>(o => o.MultipartBodyLengthLimit = 6 * 1024 * 1024);
+builder.Services.Configure<FormOptions>(o => o.MultipartBodyLengthLimit = 28 * 1024 * 1024);
 builder.Services.AddAuthorization();
+builder.Services.AddHostedService<CierreDeLlamadas>();
 var app = builder.Build();
 if (args.Contains("--demo"))
 {
@@ -134,6 +135,8 @@ Cuentas.Map(api);
 Directorio.Map(api);
 Postulaciones.Map(api);
 Casos.Map(api);
+Colaboracion.Map(api);
+Telefonia.Map(api);
 Administracion.Map(api);
 app.Run();
 

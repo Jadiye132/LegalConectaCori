@@ -25,7 +25,16 @@ import {
 import { Inicio, Explorar, Perfil, Solicitar } from './Publico'
 import { Panel, Revision, CasoView } from './Paneles'
 import { Postulacion } from './Postulacion'
+import { Chat } from './Chat'
+import { Llamadas } from './Llamadas'
 import './style.css'
+import './sala.css'
+import './directorio.css'
+import '@fontsource-variable/cinzel'
+import '@fontsource-variable/rubik'
+import './estudio.css'
+import './control.css'
+import { ActividadChat, CuentaChats } from './Bandeja'
 function Auth({ modo, ret }: { modo: string; ret: string }) {
   const { actualizar } = useSesion(),
     a = useAccion(),
@@ -35,7 +44,7 @@ function Auth({ modo, ret }: { modo: string; ret: string }) {
     rec = modo === 'recuperar'
   const next =
     ret &&
-    /^(postulacion|solicitar\/\d+|panel(?:\/\w+)?|favoritos|caso\/\d+|revision\/\d+)$/.test(
+    /^(postulacion|solicitar\/\d+|panel(?:\/\w+)?|favoritos|caso\/\d+|chat\/\d+|revision\/\d+)$/.test(
       ret,
     )
       ? ret
@@ -174,9 +183,21 @@ function Header({ path }: { path: string }) {
   const { yo, actualizar } = useSesion(),
     a = useAccion(),
     [open, so] = useState(false)
+  const [desplazado, fijar] = useState(false)
+  useEffect(() => {
+    const mover = () => fijar(window.scrollY > 35)
+    mover()
+    window.addEventListener('scroll', mover, { passive: true })
+    return () => window.removeEventListener('scroll', mover)
+  }, [])
   useEffect(() => so(false), [path])
   return (
-    <header>
+    <header
+      className={
+        (path === 'inicio' || path === 'funcionamiento' ? 'sobre-foto ' : '') +
+        (desplazado || open ? 'fijo' : '')
+      }
+    >
       <div className="wrap nav">
         <Brand />
         <button
@@ -197,6 +218,11 @@ function Header({ path }: { path: string }) {
           <a href="#funcionamiento">Cómo funciona</a>
           {yo ? (
             <>
+              {yo.rol !== 'Administrador' && (
+                <a className="navchat" href="#panel/chats">
+                  Mis chats <CuentaChats />
+                </a>
+              )}
               <a className="btn" href="#panel">
                 Mi panel <ArrowUpRight size={15} />
               </a>
@@ -275,6 +301,7 @@ function App() {
     protectedPage = [
       'postulacion',
       'caso',
+      'chat',
       'solicitar',
       'panel',
       'favoritos',
@@ -297,6 +324,8 @@ function App() {
     page = <Solicitar id={Number(id)} />
   else if (section === 'postulacion' && yo?.rol !== 'Administrador')
     page = <Postulacion />
+  else if (section === 'chat' && yo?.rol !== 'Administrador')
+    page = <Chat key={id} id={Number(id)} />
   else if (section === 'caso') page = <CasoView id={Number(id)} />
   else if (section === 'panel') page = <Panel tab={id} />
   else if (section === 'revision' && yo?.rol === 'Administrador')
@@ -309,74 +338,80 @@ function App() {
     )
   return (
     <Sesion.Provider value={{ yo, actualizar, avisar: t }}>
-      <a
-        className="skip"
-        href="#contenido"
-        onClick={(e) => {
-          e.preventDefault()
-          document.getElementById('contenido')?.focus()
-        }}
-      >
-        Saltar al contenido
-      </a>
-      <Header path={path} />
-      <main
-        key={hash}
-        id="contenido"
-        tabIndex={-1}
-        onInput={(e) => {
-          const el = e.target
-          if (
-            el instanceof HTMLInputElement ||
-            el instanceof HTMLTextAreaElement ||
-            el instanceof HTMLSelectElement
-          )
-            el.setCustomValidity('')
-        }}
-        onInvalidCapture={(e) => {
-          const el = e.target
-          if (
-            el instanceof HTMLInputElement ||
-            el instanceof HTMLTextAreaElement ||
-            el instanceof HTMLSelectElement
-          ) {
-            el.setCustomValidity('')
-            if (el.validity.valueMissing)
-              el.setCustomValidity('Completa este campo.')
-            else if (el.validity.typeMismatch)
-              el.setCustomValidity('Escribe un valor válido para este campo.')
-            else if (el.validity.tooShort)
-              el.setCustomValidity('El valor es demasiado corto.')
-            else if (!el.validity.valid)
-              el.setCustomValidity('Revisa el valor ingresado.')
-          }
-        }}
-      >
-        {page}
-      </main>
-      <footer>
-        <div className="wrap foot">
-          <div>
-            <Brand />
-            <p>Directorio de profesionales jurídicos de Bolivia.</p>
-          </div>
-          <div>
-            <a href="#explorar">Explorar abogados</a>
-            <a href="#postulacion">Postular como abogado</a>
-            <a href="#panel">Mi cuenta</a>
-          </div>
-        </div>
-        <div className="wrap footnote">
-          LegalConecta · Proyecto académico de Programación Web 3. Los perfiles
-          de demostración son ficticios.
-        </div>
-      </footer>
-      {toast && (
-        <div role="status" className="toast">
-          <CheckCircle2 size={19} />
-          {toast}
-        </div>
-      )}
+      <Llamadas>
+        <ActividadChat>
+          <a
+            className="skip"
+            href="#contenido"
+            onClick={(e) => {
+              e.preventDefault()
+              document.getElementById('contenido')?.focus()
+            }}
+          >
+            Saltar al contenido
+          </a>
+          <Header path={path} />
+          <main
+            key={hash}
+            id="contenido"
+            tabIndex={-1}
+            onInput={(e) => {
+              const el = e.target
+              if (
+                el instanceof HTMLInputElement ||
+                el instanceof HTMLTextAreaElement ||
+                el instanceof HTMLSelectElement
+              )
+                el.setCustomValidity('')
+            }}
+            onInvalidCapture={(e) => {
+              const el = e.target
+              if (
+                el instanceof HTMLInputElement ||
+                el instanceof HTMLTextAreaElement ||
+                el instanceof HTMLSelectElement
+              ) {
+                el.setCustomValidity('')
+                if (el.validity.valueMissing)
+                  el.setCustomValidity('Completa este campo.')
+                else if (el.validity.typeMismatch)
+                  el.setCustomValidity(
+                    'Escribe un valor válido para este campo.',
+                  )
+                else if (el.validity.tooShort)
+                  el.setCustomValidity('El valor es demasiado corto.')
+                else if (!el.validity.valid)
+                  el.setCustomValidity('Revisa el valor ingresado.')
+              }
+            }}
+          >
+            {page}
+          </main>
+          <footer>
+            <div className="wrap foot">
+              <div>
+                <Brand />
+                <p>Directorio de profesionales jurídicos de Bolivia.</p>
+              </div>
+              <div>
+                <a href="#explorar">Explorar abogados</a>
+                <a href="#postulacion">Postular como abogado</a>
+                <a href="#panel">Mi cuenta</a>
+              </div>
+            </div>
+            <div className="wrap footnote">
+              LegalConecta · Proyecto académico de Programación Web 3. Los
+              perfiles de demostración son ficticios.
+            </div>
+          </footer>
+          {toast && (
+            <div role="status" className="toast">
+              <CheckCircle2 size={19} />
+              {toast}
+            </div>
+          )}
+        </ActividadChat>
+      </Llamadas>
     </Sesion.Provider>
   )
 }

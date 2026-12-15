@@ -1,6 +1,6 @@
 # Modelo de datos
 
-SQL Server almacena las cuentas, los perfiles, las solicitudes y el contenido binario de los documentos. EF Core configura las relaciones en `api/Modelo.cs`. Hay 20 tablas de aplicación, incluidas las de Identity, y una tabla adicional que registra las migraciones aplicadas.
+SQL Server almacena las cuentas, los perfiles, las solicitudes y el contenido binario de los documentos. EF Core configura las relaciones en `api/Modelo.cs`. Hay 24 tablas de aplicación, incluidas las de Identity, y una tabla adicional que registra las migraciones aplicadas.
 
 | Tabla | Relación y finalidad |
 | --- | --- |
@@ -11,10 +11,14 @@ SQL Server almacena las cuentas, los perfiles, las solicitudes y el contenido bi
 | Especialidad, Area | Catálogo y relación muchos a muchos con Fichas. La clave compuesta impide duplicados y un índice filtrado permite una especialidad principal por ficha. El orden de selección en el formulario determina la principal. |
 | Estudios, Empleos | Formación y experiencia, varias filas por ficha. Las fechas deben ser coherentes. El respaldo de un estudio referencia un documento de la misma postulación, validado por la API. |
 | Documentos | Propietario, ficha o caso, tipo, nombre generado por el servidor, MIME y contenido binario. El cliente puede preparar un adjunto propio antes de asociarlo al caso. Cada ficha mantiene un archivo por tipo o posición de certificado. |
+| ActividadAdministrativa | Bitácora de gestión con clave foránea a la cuenta responsable e índices por fecha y destino. El módulo, el identificador y el nombre de referencia conservan el historial aunque se elimine el destino. Una restricción exige motivo para bloqueo, rechazo y devolución. |
 | Revision | Cada decisión identifica ficha, administrador responsable, estado, motivo y fecha. |
-| Casos | Cliente, abogado mediante su ficha, especialidad, asunto, relato, contacto y estado. Los índices por participante y estado sirven a los paneles. La nota interna pertenece al abogado. |
+| Casos | Cliente, abogado mediante su ficha, especialidad, asunto, relato, contacto y estado. Los índices por participante y estado sirven a los paneles. La nota interna pertenece al abogado. ClienteLeido y AbogadoLeido registran el último mensaje visto por cada participante. |
 | Cambio | Historial de estados de un caso, autor, respuesta y fecha. |
-| Mensaje | Hilo privado entre el cliente y el profesional dentro del caso. |
+| Mensaje | Texto o adjunto del caso. VideoLlamada identifica los eventos de llamada y Segundos guarda la duración cuando se contesta. |
+| LlamadaActiva | Señalización temporal, vinculada al caso y a las dos cuentas. Un índice único impide dos llamadas simultáneas por caso. Al terminar se escribe el evento en Mensaje y se elimina la señalización en la misma transacción. |
+| ArchivoSala | Archivo privado del caso. Guarda nombre, tipo MIME y bytes de adjuntos, QR y comprobantes. Mensaje.ArchivoId es opcional para conservar mensajes anteriores. |
+| Cuotas | Importes decimales positivos en bolivianos, concepto, orden único por caso, QR, comprobante y fechas de envío y confirmación. |
 | Favorito | Clave compuesta por cliente y ficha. |
 | Resenas | Caso único, calificación de 1 a 5, comentario, respuesta del abogado y moderación. El caso determina la autoría y el profesional. |
 | Aviso | Notificaciones del usuario con fecha y marca de lectura. |
@@ -22,14 +26,14 @@ SQL Server almacena las cuentas, los perfiles, las solicitudes y el contenido bi
 
 ## Comprobar el mínimo de 10 tablas en SSMS
 
-LegalConecta tiene **13 tablas propias del sistema jurídico**, 7 de Identity y 1 de historial de migraciones. El mínimo de la materia se cumple con las 13 tablas propias. Ejecuta esta consulta en la base creada para la entrega. Devuelve sus nombres y la cantidad total junto a cada fila.
+LegalConecta tiene **17 tablas propias del sistema jurídico**, 7 de Identity y 1 de historial de migraciones. El mínimo de la materia se cumple con las 17 tablas propias. Ejecuta esta consulta en la base creada para la entrega. Devuelve sus nombres y la cantidad total junto a cada fila.
 
 ```sql
 USE [LegalConecta];
 SELECT name AS TablaPropia, COUNT(*) OVER () AS TotalTablasPropias
 FROM sys.tables
 WHERE schema_id = SCHEMA_ID(N'dbo')
-  AND name IN (N'Area', N'Aviso', N'Cambio', N'Casos', N'Documentos', N'Empleos', N'Especialidad', N'Estudios', N'Favorito', N'Fichas', N'Mensaje', N'Resenas', N'Revision')
+  AND name IN (N'ActividadAdministrativa', N'Area', N'Aviso', N'Cambio', N'Casos', N'Documentos', N'Empleos', N'Especialidad', N'Estudios', N'Favorito', N'Fichas', N'Mensaje', N'Resenas', N'Revision', N'ArchivoSala', N'Cuotas', N'LlamadaActiva')
 ORDER BY name;
 ```
 
@@ -37,6 +41,7 @@ ORDER BY name;
 
 ```mermaid
 erDiagram
+    AspNetUsers ||--o{ ActividadAdministrativa : gestiona
     AspNetUsers ||--o| Fichas : postula
     Fichas ||--o{ Area : atiende
     Especialidad ||--o{ Area : clasifica
@@ -46,7 +51,10 @@ erDiagram
     Fichas ||--o{ Casos : atiende
     AspNetUsers ||--o{ Casos : solicita
     Casos ||--o{ Cambio : registra
+    Casos ||--o| LlamadaActiva : conecta
     Casos ||--o{ Mensaje : contiene
+    Casos ||--o{ Cuotas : acuerda
+    Casos ||--o{ ArchivoSala : comparte
     Casos ||--o| Resenas : recibe
 ```
 
@@ -90,4 +98,15 @@ ORDER BY c.Id DESC;
 SELECT d.Tipo, d.Nombre, DATALENGTH(d.Datos) AS BytesGuardados, d.FichaId, d.CasoId
 FROM Documentos d
 ORDER BY d.Id;
+```
+
+## Últimas decisiones administrativas
+
+```sql
+USE [LegalConecta];
+SELECT TOP (25) a.Fecha, p.Nombre AS Responsable, a.Modulo,
+       a.RegistroId, a.Referencia, a.Accion, a.Motivo
+FROM dbo.ActividadAdministrativa AS a
+JOIN dbo.AspNetUsers AS p ON p.Id = a.ResponsableId
+ORDER BY a.Id DESC;
 ```

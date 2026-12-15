@@ -626,7 +626,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261204132732_Inicial', N'10.0.15');
+    VALUES (N'20261204132732_Inicial', N'10.0.16');
 END;
 
 COMMIT;
@@ -682,7 +682,291 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261204133756_RespaldosAcademicos', N'10.0.15');
+    VALUES (N'20261204133756_RespaldosAcademicos', N'10.0.16');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210040932_ChatYPagos'
+)
+BEGIN
+    DROP INDEX [IX_Mensaje_CasoId] ON [Mensaje];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210040932_ChatYPagos'
+)
+BEGIN
+    ALTER TABLE [Mensaje] ADD [ArchivoId] int NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210040932_ChatYPagos'
+)
+BEGIN
+    CREATE TABLE [ArchivoSala] (
+        [Id] int NOT NULL IDENTITY,
+        [CasoId] int NOT NULL,
+        [Nombre] nvarchar(150) NOT NULL,
+        [Mime] nvarchar(60) NOT NULL,
+        [Datos] varbinary(max) NOT NULL,
+        CONSTRAINT [PK_ArchivoSala] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_ArchivoSala_Casos_CasoId] FOREIGN KEY ([CasoId]) REFERENCES [Casos] ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210040932_ChatYPagos'
+)
+BEGIN
+    CREATE TABLE [Cuotas] (
+        [Id] int NOT NULL IDENTITY,
+        [CasoId] int NOT NULL,
+        [Orden] int NOT NULL,
+        [Concepto] nvarchar(90) NOT NULL,
+        [Importe] decimal(12,2) NOT NULL,
+        [QrId] int NOT NULL,
+        [ReciboId] int NULL,
+        [Enviada] datetime2 NULL,
+        [Confirmada] datetime2 NULL,
+        [Observacion] nvarchar(250) NOT NULL,
+        CONSTRAINT [PK_Cuotas] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_Cuota_Importe] CHECK ([Importe] > 0 AND [Orden] BETWEEN 1 AND 12),
+        CONSTRAINT [CK_Cuota_Recibo] CHECK (([Enviada] IS NULL AND [ReciboId] IS NULL AND [Confirmada] IS NULL) OR ([Enviada] IS NOT NULL AND [ReciboId] IS NOT NULL)),
+        CONSTRAINT [FK_Cuotas_ArchivoSala_QrId] FOREIGN KEY ([QrId]) REFERENCES [ArchivoSala] ([Id]),
+        CONSTRAINT [FK_Cuotas_ArchivoSala_ReciboId] FOREIGN KEY ([ReciboId]) REFERENCES [ArchivoSala] ([Id]),
+        CONSTRAINT [FK_Cuotas_Casos_CasoId] FOREIGN KEY ([CasoId]) REFERENCES [Casos] ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210040932_ChatYPagos'
+)
+BEGIN
+    CREATE INDEX [IX_Mensaje_ArchivoId] ON [Mensaje] ([ArchivoId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210040932_ChatYPagos'
+)
+BEGIN
+    CREATE INDEX [IX_Mensaje_CasoId_Id] ON [Mensaje] ([CasoId], [Id]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210040932_ChatYPagos'
+)
+BEGIN
+    CREATE INDEX [IX_ArchivoSala_CasoId] ON [ArchivoSala] ([CasoId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210040932_ChatYPagos'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Cuotas_CasoId_Orden] ON [Cuotas] ([CasoId], [Orden]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210040932_ChatYPagos'
+)
+BEGIN
+    CREATE INDEX [IX_Cuotas_QrId] ON [Cuotas] ([QrId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210040932_ChatYPagos'
+)
+BEGIN
+    CREATE INDEX [IX_Cuotas_ReciboId] ON [Cuotas] ([ReciboId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210040932_ChatYPagos'
+)
+BEGIN
+    ALTER TABLE [Mensaje] ADD CONSTRAINT [FK_Mensaje_ArchivoSala_ArchivoId] FOREIGN KEY ([ArchivoId]) REFERENCES [ArchivoSala] ([Id]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210040932_ChatYPagos'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261210040932_ChatYPagos', N'10.0.16');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213225552_Conversaciones'
+)
+BEGIN
+    ALTER TABLE [Mensaje] ADD [Segundos] int NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213225552_Conversaciones'
+)
+BEGIN
+    ALTER TABLE [Mensaje] ADD [VideoLlamada] bit NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213225552_Conversaciones'
+)
+BEGIN
+    ALTER TABLE [Casos] ADD [AbogadoLeido] int NOT NULL DEFAULT 0;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213225552_Conversaciones'
+)
+BEGIN
+    ALTER TABLE [Casos] ADD [ClienteLeido] int NOT NULL DEFAULT 0;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213225552_Conversaciones'
+)
+BEGIN
+    EXEC(N'UPDATE c SET ClienteLeido = COALESCE(m.ultimo, 0), AbogadoLeido = COALESCE(m.ultimo, 0)
+    FROM Casos c OUTER APPLY (SELECT MAX(Id) AS ultimo FROM Mensaje WHERE CasoId = c.Id) m');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213225552_Conversaciones'
+)
+BEGIN
+    CREATE TABLE [LlamadaActiva] (
+        [Id] uniqueidentifier NOT NULL,
+        [CasoId] int NOT NULL,
+        [Origen] int NOT NULL,
+        [Destino] int NOT NULL,
+        [Video] bit NOT NULL,
+        [Oferta] nvarchar(max) NOT NULL,
+        [Respuesta] nvarchar(max) NULL,
+        [Contestada] datetime2 NULL,
+        [OrigenHasta] datetime2 NOT NULL,
+        [DestinoHasta] datetime2 NOT NULL,
+        CONSTRAINT [PK_LlamadaActiva] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_LlamadaActiva_AspNetUsers_Destino] FOREIGN KEY ([Destino]) REFERENCES [AspNetUsers] ([Id]),
+        CONSTRAINT [FK_LlamadaActiva_AspNetUsers_Origen] FOREIGN KEY ([Origen]) REFERENCES [AspNetUsers] ([Id]),
+        CONSTRAINT [FK_LlamadaActiva_Casos_CasoId] FOREIGN KEY ([CasoId]) REFERENCES [Casos] ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213225552_Conversaciones'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_LlamadaActiva_CasoId] ON [LlamadaActiva] ([CasoId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213225552_Conversaciones'
+)
+BEGIN
+    CREATE INDEX [IX_LlamadaActiva_Destino] ON [LlamadaActiva] ([Destino]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213225552_Conversaciones'
+)
+BEGIN
+    CREATE INDEX [IX_LlamadaActiva_Origen] ON [LlamadaActiva] ([Origen]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261213225552_Conversaciones'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261213225552_Conversaciones', N'10.0.16');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261214170613_ActividadAdministrativa'
+)
+BEGIN
+    CREATE TABLE [ActividadAdministrativa] (
+        [Id] bigint NOT NULL IDENTITY,
+        [Fecha] datetime2 NOT NULL,
+        [ResponsableId] int NOT NULL,
+        [Modulo] nvarchar(32) NOT NULL,
+        [RegistroId] int NOT NULL,
+        [Referencia] nvarchar(160) NOT NULL,
+        [Accion] nvarchar(64) NOT NULL,
+        [Motivo] nvarchar(1000) NOT NULL,
+        CONSTRAINT [PK_ActividadAdministrativa] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_Actividad_Motivo] CHECK ([Accion] NOT IN (N'Bloqueo',N'Rechazada',N'Requiere correcciones') OR LEN(LTRIM(RTRIM([Motivo]))) > 0),
+        CONSTRAINT [FK_ActividadAdministrativa_AspNetUsers_ResponsableId] FOREIGN KEY ([ResponsableId]) REFERENCES [AspNetUsers] ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261214170613_ActividadAdministrativa'
+)
+BEGIN
+    CREATE INDEX [IX_ActividadAdministrativa_Fecha] ON [ActividadAdministrativa] ([Fecha]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261214170613_ActividadAdministrativa'
+)
+BEGIN
+    CREATE INDEX [IX_ActividadAdministrativa_Modulo_RegistroId_Id] ON [ActividadAdministrativa] ([Modulo], [RegistroId], [Id]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261214170613_ActividadAdministrativa'
+)
+BEGIN
+    CREATE INDEX [IX_ActividadAdministrativa_ResponsableId] ON [ActividadAdministrativa] ([ResponsableId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261214170613_ActividadAdministrativa'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261214170613_ActividadAdministrativa', N'10.0.16');
 END;
 
 COMMIT;

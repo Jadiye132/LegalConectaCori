@@ -1,0 +1,323 @@
+.workspace.adminpanel {
+  max-width: 1320px;
+  width: 93%;
+  gap: clamp(18px, 2.4vw, 35px);
+}
+.adminpanel.workspace aside {
+  color: white;
+  background: linear-gradient(152deg, #29272d, #151418 65%);
+  border: 0;
+  border-top: 4px solid var(--rojo);
+  padding: 22px 14px;
+  border-radius: 4px;
+  overflow: hidden;
+  min-width: 0;
+}
+.adminpanel aside h3,
+.adminpanel aside small,
+.adminpanel aside .eyebrow {
+  padding-inline: 8px;
+  overflow-wrap: anywhere;
+}
+.adminpanel aside h3 {
+  font-size: 1.26rem;
+}
+.adminpanel aside small,
+.adminpanel aside .eyebrow {
+  color: #dedde2;
+}
+.adminpanel.workspace aside nav a {
+  font-size: 0.88rem;
+  color: #eee;
+  transition: background 0.22s;
+  border-radius: 3px;
+}
+.adminpanel.workspace aside nav a:hover {
+  background: #ffffff1d;
+}
+.adminpanel.workspace aside nav a.active {
+  color: white;
+  background: var(--rojo);
+}
+.adminpanel .stats > div {
+  border-top: 3px solid var(--rojo);
+  position: relative;
+}
+.adminpanel .stats a {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--ink);
+  text-decoration: none;
+}
+.adminpanel .stats a:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.adminpanel .stats a:hover {
+  color: var(--rojo);
+}
+.adminpanel .chart i {
+  background: linear-gradient(90deg, #850322, var(--rojo));
+}
+.adminpanel .workbody h1 {
+  font-size: clamp(1.72rem, 4.6vw, 3rem);
+  overflow-wrap: anywhere;
+}
+.gestion {
+  container-type: inline-size;
+}
+.ghead,
+.gfiltros,
+.gacciones,
+.gpie,
+.gfin,
+.geditor .eyebrow,
+.gacciones small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ghead {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.ghead strong,
+.ghead small {
+  display: block;
+}
+.ghead small {
+  margin-top: 4px;
+}
+.gestion .ghead button,
+.geditor .gfin button[type='submit'] {
+  background: var(--rojo);
+  border: 0;
+  border-radius: 3px;
+}
+.gestion .ghead button:hover,
+.geditor .gfin button[type='submit']:hover {
+  background: #ba0323;
+}
+.gfiltros {
+  padding: 14px 0;
+  flex-wrap: wrap;
+}
+.gfiltros label {
+  display: flex;
+  align-items: center;
+  position: relative;
+  flex: 2 1 230px;
+}
+.gfiltros label svg {
+  position: absolute;
+  left: 11px;
+  color: #74717b;
+}
+.gfiltros input,
+.gfiltros select {
+  padding: 10px;
+  font: inherit;
+  font-size: 0.84rem;
+  border: 1px solid #dbd9df;
+  border-radius: 4px;
+  min-width: 0;
+  height: 43px;
+}
+.gfiltros input {
+  width: 100%;
+  padding-left: 36px;
+}
+.gfiltros select {
+  width: auto;
+  flex: 1 1 auto;
+}
+.glista {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.glista article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(171px, auto);
+  align-items: center;
+  gap: 13px;
+  padding: 16px 18px;
+  background: white;
+  transition: background-color 0.2s;
+}
+.glista article + article {
+  border-top: 1px solid var(--line);
+}
+.glista article:hover {
+  background: #faf8f9;
+}
+.ginfo {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+  font-size: 0.96rem;
+}
+.ginfo span {
+  font-size: 0.88rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.getiqueta {
+  background: #fff5dd;
+  color: #7c4e03;
+  padding: 5px 10px;
+  border-radius: 16px;
+  justify-self: start;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.getiqueta.positiva {
+  background: #e3f6ef;
+  color: #106340;
+}
+.getiqueta.negativa {
+  background: #ffeaee;
+  color: #af0a30;
+}
+.gacciones,
+.gpie,
+.gfin {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.gacciones button,
+.gpie button,
+.geditor button.gclose {
+  min-height: 36px;
+  background: white;
+  color: var(--ink);
+  border: 1px solid #dedde2;
+  border-radius: 4px;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  gap: 6px;
+}
+.gacciones button.gborrar,
+.gacciones button:hover,
+.gpie button:hover,
+.geditor button.gclose:hover {
+  color: #bb092b;
+  background: #fff4f6;
+  border-color: #f6bcc8;
+}
+.gpie {
+  padding: 15px 0;
+}
+.gpie small {
+  margin-right: auto;
+}
+dialog.geditor {
+  width: min(525px, 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+  border: none;
+  border-top: 4px solid var(--rojo);
+  border-radius: 6px;
+  box-shadow: 0 15px 80px #12121244;
+  padding: clamp(18px, 4vw, 32px);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.geditor::backdrop {
+  background: #100e15ac;
+  backdrop-filter: blur(4px);
+}
+.geditor form {
+  display: grid;
+  gap: 14px;
+}
+.geditor h2 {
+  margin: 0;
+  font-size: 1.85rem;
+}
+.geditor small {
+  line-height: 1.5;
+}
+.geditor .gfin {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.geditor input[type='checkbox'] {
+  accent-color: var(--rojo);
+}
+.geditor input:read-only {
+  background: #f8f7fa;
+}
+@container (max-width:640px) {
+  .glista article {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 14px;
+  }
+  .gacciones {
+    grid-column: 1/-1;
+    justify-content: flex-start;
+  }
+  .gfiltros label {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 700px) {
+  .workspace.adminpanel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adminpanel.workspace aside {
+    padding: 13px 10px;
+  }
+  .adminpanel aside .eyebrow,
+  .adminpanel aside small {
+    display: none;
+  }
+  .adminpanel .stats a {
+    overflow-wrap: anywhere;
+    font-size: 0.74rem;
+  }
+  .adminpanel .stats svg {
+    display: none;
+  }
+  .adminpanel .stats > div {
+    padding: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .geditor[open] {
+    animation: gentrada 0.23s ease-out;
+  }
+  @keyframes gentrada {
+    from {
+      opacity: 0.2;
+      transform: translateY(16px);
+    }
+  }
+}
+.ginfo.con-foto {
+  grid-template-columns: 50px minmax(0, 1fr);
+  column-gap: 14px;
+}
+.ginfo.con-foto img {
+  width: 50px;
+  height: 56px;
+  object-fit: cover;
+  object-position: center 30%;
+  border-radius: 4px;
+  grid-row: 1/4;
+  filter: grayscale(1);
+  transition: filter 0.4s;
+}
+.glista article:hover .ginfo img {
+  filter: none;
+}
+@container (max-width:480px) {
+  .glista article:has(.con-foto) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

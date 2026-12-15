@@ -1,5 +1,53 @@
 # Verificación de la entrega
 
+## LegalConecta Admin
+
+- La API compiló en Release. EF Core verificó que el modelo coincide con las cinco migraciones. Se actualizó la base de la versión anterior y se repitió la carga de demostración. Se conservaron decisiones y se agregaron dos postulantes.
+- El script SQL se ejecutó dos veces en una base de prueba de SQL Server. Las dos pasadas dieron 25 tablas y cinco migraciones.
+- En Chromium se probaron la revisión de documentos, rechazo con aviso, corrección, reenvío, aprobación, historial por cuenta y actividad global, filtros y exportación CSV. También se revisaron el panel y el expediente en pantalla estrecha.
+- La API rechazó una decisión duplicada, una decisión con versión obsoleta, el bloqueo sin motivo o con más de 600 caracteres y el acceso de un cliente al módulo administrativo. El bloqueo invalidó la sesión anterior. Una contraseña incorrecta no mostró el motivo. El inicio de sesión volvió a funcionar tras el desbloqueo.
+- Los recorridos de cliente y abogado cubrieron solicitudes, mensajes, finalización y reseñas. El entorno de verificación usó Linux con SQL Server 2022, Chromium y .NET 10. La ejecución en PowerShell de Windows queda para la instalación local.
+
+## Versión anterior · LegalConecta Plus
+
+Se ejecutaron la API en .NET 10, las cuatro migraciones de EF Core sobre SQL Server de prueba y el frontend en Chromium. Se comprobó la ampliación de la entrega anterior y una instalación en una base vacía. La segunda ejecución de la semilla detectó los datos existentes. El directorio devolvió 20 perfiles antes de las altas de prueba.
+
+| Prueba | Alcance |
+| --- | --- |
+| Pantallas | Portada grande y móvil, inicio de sesión, administración, perfiles y formulario de edición. Comprobación de ancho del panel en 390, 768, 900 y 1400 píxeles. |
+| `pruebas/administracion.py` | Creación, modificación, suspensión, reactivación y eliminación de un cliente. Edición de disponibilidad comprobada desde la API pública, alta de postulante, búsqueda sin tildes, CRUD de especialidades y bloqueo de operaciones sin permisos. |
+| `pruebas/recorridos.py` y `pruebas/navegador.py` | Registro, credenciales, observación, corrección, aprobación, búsqueda, solicitud, chat, cierre y reseña con cuentas independientes. |
+| `pruebas/chat_pagos.py` | Envío múltiple, historial de llamadas, espera y entrada de audio en bucle, silenciamiento, reactivación y parada. También se verificaron voz y video remotos y las cuotas con comprobantes. |
+
+Las pruebas de WebRTC usaron dispositivos de entrada simulados. Se comprobó la reproducción en el navegador. El volumen de los altavoces físicos, la red entre equipos distintos y la política de sonido de tu navegador se deben comprobar en la computadora de la presentación. La instalación de prueba se ejecutó en Linux. Los comandos de PowerShell están preparados para Windows.
+
+## Versión anterior de directorio, solicitudes y conversaciones
+
+Se probó con SQL Server 2022 Developer sobre Linux, React compilado, ASP.NET Core en Release y Chromium con dos sesiones independientes. Se utilizaron cámara y micrófono simulados para WebRTC.
+
+| Prueba | Resultado |
+| --- | --- |
+| Migraciones y actualización | Se instaló desde cero con EF y se actualizó una base de la entrega anterior mediante el script SQL. Dos ejecuciones del script y de la semilla conservaron los 7 casos y el mensaje anterior. Se comprobaron 24 tablas, 4 migraciones, 13 cuentas con hash y 8 fichas publicadas. |
+| Solicitudes | Se comprobó el motivo de rechazo visible para el cliente, la aceptación de otra consulta y la apertura del mismo chat para ambos participantes. |
+| Mensajes y archivos | El aviso apareció fuera del hilo, con vista previa y contador de lectura. Se enviaron 6 + 4 archivos juntos. La interfaz y la API rechazaron 11. Un archivo inválido impidió que se guardara el lote parcial. |
+| Llamadas | Se verificaron el rechazo, el cierre antes de contestar, el vencimiento sin respuesta y la devolución desde la bandeja y el chat. En ambas sesiones se reprodujeron audio y video remotos y se comprobó el registro al colgar. |
+| Regresión | Se ejecutaron postulación, revisión, aprobación, búsqueda, solicitud, cierre, reseñas, permisos y pagos por etapas. Se comprobó la portada y el chat a 390 px. |
+
+## Versión anterior de chat, llamadas y pagos
+
+Se ejecutaron los siguientes recorridos sobre React, la API y SQL Server 2022 Developer, con dos sesiones de Chromium independientes para las comunicaciones.
+
+| Prueba | Resultado |
+| --- | --- |
+| Actualización con datos anteriores | La tercera migración conservó 9 cuentas, 7 casos, 24 documentos y un mensaje escrito antes de la actualización. |
+| SQL de SSMS | El script completo se ejecutó dos veces. Cada pasada dejó 23 tablas y tres migraciones aplicadas. EF confirmó que el modelo y el snapshot coinciden. |
+| Aceptación y chat | Al aceptar, el abogado y el cliente que tenía abierta la solicitud entraron al mismo chat. Se enviaron texto, foto, PDF, video y audio grabado. La búsqueda y los archivos siguieron disponibles después de recargar. |
+| Voz y video | Dos sesiones contestaron y reprodujeron audio y video remotos con WebRTC. La prueba comprobó pistas activas y reproducción en ambas sesiones. Se usaron cámara y micrófono simulados, conexión local y un solo proceso de la API. |
+| Cobro por QR | Se publicó un plan con las tres cuotas. Se devolvió un comprobante, se volvió a enviar y se confirmaron los tres pagos. El cliente vio Bs 800 confirmados y saldo cero después de recargar. |
+| Autorización | Otro cliente recibió 404 al solicitar el chat, sus archivos y cuotas. El administrador recibió 403 al intentar abrir ese chat. La API impidió que el cliente confirmara su propio pago o presentara un comprobante fuera de orden. |
+
+## Primera entrega
+
 Pruebas ejecutadas el 4 de diciembre de 2026 sobre una instancia local de SQL Server 2022 Developer (16.0.4325.4), con el SDK .NET 10.0.404, EF Core e Identity 10.0.15. El navegador usó el frontend compilado de React 19.2.3 con Vite 7.3.1 y la API compilada en Release.
 
 | Comprobación | Resultado observado |

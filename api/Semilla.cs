@@ -18,11 +18,11 @@ public static class Semilla
         );
         foreach (var r in new[] { "Administrador", "Abogado", "Cliente" })
             await Cuentas.Rol(roles, r);
-        if (await users.FindByEmailAsync("admin@demo.test") is { Demo: true })
-        {
-            Console.WriteLine("La demostración ya está instalada.");
-            return;
-        }
+        var anterior = await users.FindByEmailAsync("admin@demo.test");
+        if (anterior is { Demo: false })
+            throw new InvalidOperationException(
+                "El correo de administración de muestra ya está registrado."
+            );
         async Task<Persona> Cuenta(string nick, string nombre, string rol, string ciudad)
         {
             var email = nick + "@demo.test";
@@ -39,27 +39,7 @@ public static class Semilla
             Cuentas.Validar(await users.AddToRoleAsync(p, rol));
             return p;
         }
-        var admin = await Cuenta("admin", "Elena Ríos", "Administrador", "Cochabamba");
-        var c1 = await Cuenta("cliente", "Andrea Vargas", "Cliente", "Cochabamba");
-        var c2 = await Cuenta("cliente2", "Javier Peña", "Cliente", "La Paz");
-        var nombres = new[]
-        {
-            "Derecho familiar",
-            "Derecho laboral",
-            "Derecho penal",
-            "Derecho civil",
-            "Derecho comercial",
-            "Derecho inmobiliario",
-            "Sucesiones y herencias",
-        };
-        var areas = new List<Especialidad>();
-        foreach (var n in nombres)
-        {
-            var e = await db.Set<Especialidad>().SingleOrDefaultAsync(s => s.Nombre == n)
-                ?? db.Add(new Especialidad { Nombre = n }).Entity;
-            areas.Add(e);
-        }
-        await db.SaveChangesAsync();
+        var admin = anterior ?? await Cuenta("admin", "Elena Ríos", "Administrador", "Cochabamba");
         var muestras = new[]
         {
             (
@@ -122,11 +102,223 @@ public static class Semilla
                 6,
                 "Asesoría laboral para trabajadores independientes."
             ),
+            (
+                "lara",
+                "Lara Villarroel",
+                "Tarija",
+                "Aprobada",
+                4,
+                3,
+                9,
+                "Ayudo a emprendedores a constituir empresas y revisar contratos comerciales. También acompaño negociaciones con proveedores."
+            ),
+            (
+                "nicolas",
+                "Nicolás Soria",
+                "Sucre",
+                "Aprobada",
+                6,
+                5,
+                8,
+                "Oriento a familias sobre herencias, declaratorias de herederos y regularización de inmuebles. Preparo una lista de documentos para cada trámite."
+            ),
+            (
+                "ines",
+                "Inés Rivero",
+                "Santa Cruz",
+                "Aprobada",
+                1,
+                4,
+                7,
+                "Reviso contratos de trabajo y finiquitos. Acompaño a trabajadores y pequeñas empresas en audiencias de conciliación."
+            ),
+            (
+                "sofia",
+                "Sofía Alarcón",
+                "La Paz",
+                "Aprobada",
+                2,
+                0,
+                6,
+                "Asesoro a víctimas y familias en procesos penales. Explico cómo preparar la documentación y qué esperar de cada audiencia."
+            ),
+            (
+                "elena",
+                "Elena Téllez",
+                "Oruro",
+                "Aprobada",
+                3,
+                5,
+                22,
+                "Asesoro a propietarios e inquilinos en la revisión de alquileres, garantías y contratos de compraventa. Atiendo por las tardes."
+            ),
+            (
+                "tomas",
+                "Tomás Medina",
+                "Cochabamba",
+                "Aprobada",
+                4,
+                1,
+                12,
+                "Trabajo con empresas familiares. Reviso acuerdos entre socios, contratos con proveedores y políticas de contratación."
+            ),
+            (
+                "ana",
+                "Ana Rocha",
+                "Trinidad",
+                "Aprobada",
+                0,
+                6,
+                9,
+                "Acompaño procesos de asistencia familiar y acuerdos de guarda. También preparo inventarios de bienes para sucesiones."
+            ),
+            (
+                "rafael",
+                "Rafael Mena",
+                "La Paz",
+                "Aprobada",
+                2,
+                3,
+                14,
+                "Preparo la defensa en procesos penales y el seguimiento de audiencias. En la primera reunión revisamos juntos los antecedentes."
+            ),
+            (
+                "luciana",
+                "Luciana Roca",
+                "Santa Cruz",
+                "Aprobada",
+                5,
+                3,
+                8,
+                "Reviso títulos de propiedad, minutas de compraventa y contratos de alquiler de locales comerciales."
+            ),
+            (
+                "andres",
+                "Andrés Cuéllar",
+                "Potosí",
+                "Aprobada",
+                1,
+                4,
+                11,
+                "Asisto en la revisión de finiquitos y pagos pendientes. Participo en negociaciones laborales y conciliaciones."
+            ),
+            (
+                "daniela",
+                "Daniela Paz",
+                "Cobija",
+                "Aprobada",
+                6,
+                0,
+                10,
+                "Oriento a familias en trámites de herencia. Organizo la documentación y acompaño las reuniones entre herederos."
+            ),
+            (
+                "marco",
+                "Marco Salinas",
+                "Sucre",
+                "Aprobada",
+                3,
+                6,
+                16,
+                "Ayudo a resolver controversias civiles sobre obligaciones, patrimonio compartido y cumplimiento de contratos."
+            ),
+            (
+                "victoria",
+                "Victoria Luz",
+                "Cochabamba",
+                "Aprobada",
+                2,
+                0,
+                7,
+                "Acompaño a familias durante denuncias y audiencias. Explico las etapas del proceso y ordeno la documentación con cada cliente."
+            ),
+            (
+                "gabriel",
+                "Gabriel Aguilar",
+                "Tarija",
+                "Aprobada",
+                5,
+                4,
+                9,
+                "Trabajo con pequeños negocios en arrendamientos, apertura de locales y revisión de garantías contractuales."
+            ),
+            (
+                "paola",
+                "Paola Vaca",
+                "La Paz",
+                "Aprobada",
+                1,
+                3,
+                8,
+                "Asesoro a profesionales independientes en contratos de servicios, terminación laboral y acuerdos de pago."
+            ),
+            (
+                "martin",
+                "Martín Quiroz",
+                "Santa Cruz",
+                "Aprobada",
+                4,
+                3,
+                13,
+                "Acompaño la creación de sociedades y la resolución de conflictos comerciales. Atiendo en español e inglés."
+            ),
+            (
+                "valentina",
+                "Valentina Cruz",
+                "Cochabamba",
+                "Pendiente",
+                0, 3, 6,
+                "Trabajo en conciliación, acuerdos familiares y orientación sobre guarda y asistencia familiar."
+            ),
+            (
+                "julian",
+                "Julián Mercado",
+                "Tarija",
+                "Pendiente",
+                1, 4, 9,
+                "Asesoro a empleados y pequeñas empresas en contratos, desvinculaciones y conciliación laboral."
+            ),
         };
+        if (anterior != null)
+        {
+            var correos = muestras.Skip(6).Select(x => x.Item1 + "@demo.test").ToArray();
+            if (await db.Users.CountAsync(x => correos.Contains(x.Email!)) == correos.Length)
+            {
+                await tx.CommitAsync();
+                Console.WriteLine("La demostración ya está preparada.");
+                return;
+            }
+        }
+        var nombres = new[]
+        {
+            "Derecho familiar",
+            "Derecho laboral",
+            "Derecho penal",
+            "Derecho civil",
+            "Derecho comercial",
+            "Derecho inmobiliario",
+            "Sucesiones y herencias",
+        };
+        var areas = new List<Especialidad>();
+        foreach (var n in nombres)
+        {
+            var e = await db.Set<Especialidad>().SingleOrDefaultAsync(s => s.Nombre == n)
+                ?? db.Add(new Especialidad { Nombre = n }).Entity;
+            areas.Add(e);
+        }
+        await db.SaveChangesAsync();
         var fichas = new List<Ficha>();
         int i = 0;
         foreach (var (nick, nombre, ciudad, estado, a, b, anios, bio) in muestras)
         {
+            if (
+                anterior != null
+                && (i < 6 || await users.FindByEmailAsync(nick + "@demo.test") != null)
+            )
+            {
+                i++;
+                continue;
+            }
             var p = await Cuenta(
                 nick,
                 nombre,
@@ -137,17 +329,29 @@ public static class Semilla
             {
                 PersonaId = p.Id,
                 Nombre = nombre,
-                Telefono = "7000000" + i,
+                Telefono = (70000000 + i).ToString(),
                 Ciudad = ciudad,
-                Departamento = ciudad == "Sucre" ? "Chuquisaca" : ciudad,
+                Departamento = ciudad switch
+                {
+                    "Sucre" => "Chuquisaca",
+                    "Cobija" => "Pando",
+                    "Trinidad" => "Beni",
+                    _ => ciudad,
+                },
                 Direccion = "Oficina demostrativa " + (i + 1),
                 Matricula = "DEMO-RPA-" + (101 + i),
                 Entidad = "Registro de demostración",
                 Anios = anios,
                 Presentacion = bio,
-                Idiomas = "Español y quechua",
-                Horarios = "Lunes a viernes, 09:00 a 17:00",
-                Modalidad = i == 1 ? "Virtual" : "Ambas",
+                Idiomas = nick == "martin" ? "Español e inglés" : "Español y quechua",
+                Horarios = (i % 4) switch
+                {
+                    1 => "Lunes a jueves, 08:00 a 15:00",
+                    2 => "Lunes a viernes, 13:00 a 19:00",
+                    3 => "Martes a sábado, 09:00 a 16:00",
+                    _ => "Lunes a viernes, 09:00 a 17:00",
+                },
+                Modalidad = i % 5 == 1 ? "Virtual" : "Ambas",
                 Estado = estado,
                 Publicada = estado == "Aprobada",
                 Veracidad = true,
@@ -174,8 +378,8 @@ public static class Semilla
                     Titulo = "Licenciatura en Derecho",
                     Universidad = "Universidad de demostración",
                     Pais = "Bolivia",
-                    Inicio = new(2003 + i, 2, 1),
-                    Fin = new(2008 + i, 12, 1),
+                    Inicio = new(2020 - anios, 2, 1),
+                    Fin = new(2025 - anios, 12, 1),
                 },
             ];
             f.Empleos =
@@ -184,7 +388,7 @@ public static class Semilla
                 {
                     Institucion = "Estudio Jurídico del Valle",
                     Cargo = "Profesional asociado",
-                    Inicio = new(2011 + i, 1, 1),
+                    Inicio = new(2026 - anios, 1, 1),
                     Actualmente = true,
                     Funciones = "Asesoría y representación de clientes.",
                     Areas = areas[a].Nombre,
@@ -196,7 +400,9 @@ public static class Semilla
             foreach (var tipo in new[] { "Foto", "CV", "Titulo", "Matricula" })
             {
                 bool foto = tipo == "Foto";
-                string nombreArchivo = foto ? $"retrato{1 + i % 4}.jpg" : tipo + ".pdf";
+                string nombreArchivo = foto
+                    ? (i < 6 ? $"retrato{1 + i % 4}.jpg" : $"perfil-{i - 6}.jpg")
+                    : tipo + ".pdf";
                 db.Add(
                     new Documento
                     {
@@ -233,6 +439,15 @@ public static class Semilla
                 db.Avisar(p.Id, "Requiere correcciones: adjunta una copia legible del título.");
             i++;
         }
+        if (anterior != null)
+        {
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            Console.WriteLine("Directorio de demostración actualizado.");
+            return;
+        }
+        var c1 = await Cuenta("cliente", "Andrea Vargas", "Cliente", "Cochabamba");
+        var c2 = await Cuenta("cliente2", "Javier Peña", "Cliente", "La Paz");
         async Task CasoDemo(
             Persona c,
             int index,

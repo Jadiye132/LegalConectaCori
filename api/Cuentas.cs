@@ -43,9 +43,17 @@ public static class Cuentas
                 return Results.Ok(new { p.Id });
             }
         );
-        a.MapPost("/sesion", async (Acceso v, UserManager<Persona> um, SignInManager<Persona> sm) =>
+        a.MapPost("/sesion", async (Acceso v, UserManager<Persona> um, SignInManager<Persona> sm, Datos d) =>
         {
             var p = await um.FindByEmailAsync(Texto(v.Email, 200));
+            // Comprobar credenciales sin emitir una cookie para cuentas bloqueadas.
+            if (p is { Activo: false } && (await sm.CheckPasswordSignInAsync(p, v.Password ?? "", true)).Succeeded)
+            {
+                var motivo = await d.Set<EventoAdmin>()
+                    .Where(x => x.Modulo == "Usuarios" && x.RegistroId == p.Id && x.Accion == "Bloqueo")
+                    .OrderByDescending(x => x.Id).Select(x => x.Motivo).FirstOrDefaultAsync();
+                return Results.Json(new { error = "Tu cuenta está bloqueada. " + (motivo ?? "Consulta con administración.") }, statusCode: 403);
+            }
             if (
                 p == null
                 || !p.Activo

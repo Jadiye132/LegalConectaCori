@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { Gestion } from './Gestion'
+import { useEffect, useState } from 'react'
 import {
+  History,
   LayoutDashboard,
   UsersRound,
   Inbox,
@@ -10,6 +12,7 @@ import {
   Star,
   BriefcaseBusiness,
   Mail,
+  MessageCircle,
   ArrowRight,
 } from 'lucide-react'
 import {
@@ -27,7 +30,9 @@ import {
   go,
   type Data,
 } from './common'
-import { FichaResumen, Historial } from './Postulacion'
+import { Bandeja, CuentaChats } from './Bandeja'
+import { Tablero, Bitacora } from './Control'
+export { Revision } from './Control'
 export function Panel({ tab = 'resumen' }: { tab?: string }) {
   const { yo } = useSesion(),
     admin = yo?.rol === 'Administrador',
@@ -37,9 +42,11 @@ export function Panel({ tab = 'resumen' }: { tab?: string }) {
     ...((admin
       ? [
           ['postulaciones', 'Postulaciones', Inbox],
+          ['abogados', 'Abogados', BriefcaseBusiness],
           ['usuarios', 'Usuarios', UsersRound],
           ['especialidades', 'Especialidades', BookOpen],
           ['moderacion', 'Moderar reseñas', Star],
+          ['actividad', 'Actividad', History],
         ]
       : [
           [
@@ -53,6 +60,7 @@ export function Panel({ tab = 'resumen' }: { tab?: string }) {
                 ['favoritos', 'Favoritos', Heart],
                 ['explorar', 'Buscar abogado', UsersRound],
               ]),
+          ['chats', 'Mis chats', MessageCircle],
           ['resenas', 'Mis reseñas', Star],
         ]) as [string, string, typeof Inbox][]),
     ['avisos', 'Notificaciones', Bell],
@@ -60,7 +68,7 @@ export function Panel({ tab = 'resumen' }: { tab?: string }) {
   ]
   const special = ['postulacion', 'favoritos', 'explorar']
   return (
-    <div className="wrap workspace">
+    <div className={'wrap workspace' + (admin ? ' adminpanel' : '')}>
       <aside>
         <div className="eyebrow">Mi espacio</div>
         <h3>{yo?.nombre}</h3>
@@ -71,12 +79,13 @@ export function Panel({ tab = 'resumen' }: { tab?: string }) {
         <nav>
           {menu.map(([k, l, I]) => (
             <a
+              aria-current={k === tab ? 'page' : undefined}
               className={k === tab ? 'active' : ''}
               href={'#' + (special.includes(k) ? k : 'panel/' + k)}
               key={k}
             >
               <I size={17} />
-              {l}
+              {l} {k === 'chats' && <CuentaChats />}
             </a>
           ))}
         </nav>
@@ -85,17 +94,27 @@ export function Panel({ tab = 'resumen' }: { tab?: string }) {
         <div className="eyebrow">Panel de {yo?.rol.toLowerCase()}</div>
         <h1>{menu.find((x) => x[0] === tab)?.[1] || 'Resumen'}</h1>
         {tab === 'resumen' ? (
-          <Resumen admin={admin} abogado={ab} />
+          admin ? (
+            <Tablero />
+          ) : (
+            <Resumen abogado={ab} />
+          )
+        ) : admin && tab === 'actividad' ? (
+          <section className="ac-card">
+            <Bitacora />
+          </section>
         ) : tab === 'cuenta' ? (
           <Cuenta />
         ) : tab === 'avisos' ? (
           <Avisos />
+        ) : tab === 'chats' && !admin ? (
+          <Bandeja />
         ) : tab === 'casos' ? (
           <ListadoCasos />
         ) : tab === 'resenas' ? (
           <MisResenas />
         ) : admin ? (
-          <Gestion tab={tab} />
+          <Gestion key={tab} tab={tab} />
         ) : (
           <Empty>Sección no disponible.</Empty>
         )}
@@ -103,44 +122,35 @@ export function Panel({ tab = 'resumen' }: { tab?: string }) {
     </div>
   )
 }
-function Resumen({ admin, abogado }: { admin: boolean; abogado: boolean }) {
-  const s = useDatos(admin ? '/admin/resumen' : '/casos')
+function Resumen({ abogado }: { abogado: boolean }) {
+  const s = useDatos('/casos')
   return (
     <Load s={s}>
       {(d) => {
-        const groups: Data[] = admin
-          ? d.casos
-          : Object.entries(
-              (d as Data[]).reduce(
-                (acc: Record<string, number>, c) => ({
-                  ...acc,
-                  [c.estado]: (acc[c.estado] || 0) + 1,
-                }),
-                {},
-              ),
-            ).map(([estado, cantidad]) => ({ estado, cantidad }))
-        const metrics = admin
-          ? [
-              [d.pendientes, 'Postulaciones pendientes'],
-              [d.aprobados, 'Abogados aprobados'],
-              [d.clientes, 'Clientes registrados'],
-            ]
-          : [
-              [
-                d.filter((c: Data) => c.estado === 'Pendiente').length,
-                abogado ? 'Nuevas solicitudes' : 'Pendientes',
-              ],
-              [
-                d.filter((c: Data) =>
-                  ['Aceptado', 'En curso'].includes(c.estado),
-                ).length,
-                'Casos activos',
-              ],
-              [
-                d.filter((c: Data) => c.estado === 'Finalizado').length,
-                'Finalizados',
-              ],
-            ]
+        const groups: Data[] = Object.entries(
+          (d as Data[]).reduce(
+            (acc: Record<string, number>, c) => ({
+              ...acc,
+              [c.estado]: (acc[c.estado] || 0) + 1,
+            }),
+            {},
+          ),
+        ).map(([estado, cantidad]) => ({ estado, cantidad }))
+        const metrics = [
+          [
+            d.filter((c: Data) => c.estado === 'Pendiente').length,
+            abogado ? 'Nuevas solicitudes' : 'Pendientes',
+          ],
+          [
+            d.filter((c: Data) => ['Aceptado', 'En curso'].includes(c.estado))
+              .length,
+            'Casos activos',
+          ],
+          [
+            d.filter((c: Data) => c.estado === 'Finalizado').length,
+            'Finalizados',
+          ],
+        ]
         return (
           <>
             <div className="stats">
@@ -173,20 +183,8 @@ function Resumen({ admin, abogado }: { admin: boolean; abogado: boolean }) {
                 ))
               )}
             </div>
-            <LinkBtn
-              to={
-                admin
-                  ? 'panel/postulaciones'
-                  : abogado
-                    ? 'panel/casos'
-                    : 'explorar'
-              }
-            >
-              {admin
-                ? 'Revisar postulaciones'
-                : abogado
-                  ? 'Ver solicitudes'
-                  : 'Buscar abogado'}
+            <LinkBtn to={abogado ? 'panel/casos' : 'explorar'}>
+              {abogado ? 'Ver solicitudes' : 'Buscar abogado'}
             </LinkBtn>
           </>
         )
@@ -294,7 +292,12 @@ function ListadoCasos() {
                     {x.cliente} · {x.abogado} · {x.especialidad}
                   </small>
                 </div>
-                <ArrowRight size={17} />
+                <span className="reviewlink">
+                  {x.estado === 'Pendiente'
+                    ? 'Ver solicitud'
+                    : 'Ver expediente'}{' '}
+                  <ArrowRight size={17} />
+                </span>
               </a>
             ))}
         </>
@@ -332,9 +335,42 @@ export function CasoView({ id }: { id: number }) {
     s = useDatos('/casos/' + id, rev),
     a = useAccion(),
     base = '/casos/' + id
-  function enviar(path: string, v: unknown, metodo = 'POST') {
+  const [rechazando, setRechazando] = useState(false)
+  const esperando = s.data?.estado === 'Pendiente' && !s.data.esAbogado
+  useEffect(() => {
+    if (!esperando) return
+    let vivo = true
+    let timer: ReturnType<typeof setTimeout>
+    async function consultar() {
+      try {
+        const caso = await api(base)
+        if (!vivo) return
+        if (caso.estado === 'Aceptado' || caso.estado === 'En curso')
+          go('chat/' + id)
+        else if (caso.estado !== 'Pendiente') r((v) => v + 1)
+      } catch {
+        /* La siguiente consulta reintenta mientras el expediente sigue abierto. */
+      }
+      if (vivo) timer = setTimeout(consultar, 3000)
+    }
+    timer = setTimeout(consultar, 3000)
+    return () => {
+      vivo = false
+      clearTimeout(timer)
+    }
+  }, [id, base, esperando])
+  function enviar(
+    path: string,
+    v: unknown,
+    metodo = 'POST',
+    abrirChat = false,
+  ) {
     void a.run(async () => {
       await api(path, metodo, v)
+      if (abrirChat) {
+        go('chat/' + id)
+        return
+      }
       r(rev + 1)
     }, 'Cambios guardados.')
   }
@@ -392,6 +428,7 @@ export function CasoView({ id }: { id: number }) {
             <h1>{c.asunto}</h1>
             <Status value={c.estado} />
             <div className="panel">
+              <small>Recibida el {date(c.fecha)}</small>
               <h2>Solicitud de atención</h2>
               <p>{c.descripcion}</p>
               <dl>
@@ -417,6 +454,55 @@ export function CasoView({ id }: { id: number }) {
                 </div>
               </dl>
               <Files docs={c.documentos} />
+              {c.esAbogado && c.estado === 'Pendiente' && (
+                <div className="requestdecision">
+                  <div className="actions">
+                    <button
+                      disabled={a.busy}
+                      onClick={() =>
+                        enviar(
+                          base + '/estado',
+                          { estado: 'Aceptado', motivo: '' },
+                          'POST',
+                          true,
+                        )
+                      }
+                    >
+                      Aceptar caso
+                    </button>
+                    <button
+                      disabled={a.busy}
+                      className="rejectcase"
+                      aria-expanded={rechazando}
+                      onClick={() => setRechazando(!rechazando)}
+                    >
+                      Rechazar caso
+                    </button>
+                  </div>
+                  {rechazando && (
+                    <form
+                      className="stack"
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        enviar(base + '/estado', {
+                          estado: 'Rechazado',
+                          motivo: new FormData(e.currentTarget).get('motivo'),
+                        })
+                      }}
+                    >
+                      <Field label="Motivo del rechazo">
+                        <textarea
+                          required
+                          autoFocus
+                          name="motivo"
+                          maxLength={1500}
+                        />
+                      </Field>
+                      <button disabled={a.busy}>Confirmar rechazo</button>
+                    </form>
+                  )}
+                </div>
+              )}
             </div>
             <div className="panel">
               <h2>Historial</h2>
@@ -428,7 +514,7 @@ export function CasoView({ id }: { id: number }) {
                 </p>
               ))}
               {(c.esAbogado
-                ? ['Pendiente', 'Aceptado', 'En curso']
+                ? ['Aceptado', 'En curso']
                 : ['Pendiente']
               ).includes(c.estado) && (
                 <form
@@ -439,24 +525,27 @@ export function CasoView({ id }: { id: number }) {
                       new FormData(e.currentTarget),
                     )
                     if (confirm('¿Cambiar el estado a ' + form.estado + '?'))
-                      enviar(base + '/estado', form)
+                      enviar(
+                        base + '/estado',
+                        form,
+                        'POST',
+                        form.estado === 'Aceptado',
+                      )
                   }}
                 >
                   <Field label="Nuevo estado">
                     <select name="estado">
                       {(c.esAbogado
-                        ? c.estado === 'Pendiente'
-                          ? ['Aceptado', 'Rechazado']
-                          : c.estado === 'Aceptado'
-                            ? ['En curso']
-                            : ['Finalizado']
+                        ? c.estado === 'Aceptado'
+                          ? ['En curso']
+                          : ['Finalizado']
                         : ['Cancelado']
                       ).map((x) => (
                         <option key={x}>{x}</option>
                       ))}
                     </select>
                   </Field>
-                  <Field label="Respuesta al cliente (obligatoria para rechazar)">
+                  <Field label="Comentario para el historial">
                     <textarea name="motivo" maxLength={1500} />
                   </Field>
                   <button disabled={a.busy}>Actualizar estado</button>
@@ -478,19 +567,7 @@ export function CasoView({ id }: { id: number }) {
             {['Aceptado', 'En curso', 'Finalizado'].includes(c.estado) && (
               <div className="panel">
                 <h2>Conversación</h2>
-                {c.mensajes.length === 0 && <p>Aún no hay mensajes.</p>}
-                {c.mensajes.map((m: Data, i: number) => (
-                  <blockquote key={i}>
-                    <b>{m.autor}</b>
-                    <p>{m.texto}</p>
-                    <small>{date(m.fecha)}</small>
-                  </blockquote>
-                ))}
-                {c.estado !== 'Finalizado' &&
-                  editor('Mensaje', base + '/mensajes', 'Enviar mensaje')}
-                <button className="link" onClick={() => r(rev + 1)}>
-                  Actualizar conversación
-                </button>
+                <LinkBtn to={'chat/' + id}>Abrir chat del caso</LinkBtn>
               </div>
             )}
             {c.estado === 'Finalizado' && (
@@ -546,274 +623,6 @@ export function CasoView({ id }: { id: number }) {
             )}
             {a.msg}
           </>
-        )}
-      </Load>
-    </div>
-  )
-}
-function Gestion({ tab }: { tab: string }) {
-  const key = tab === 'moderacion' ? 'resenas' : tab,
-    [rev, r] = useState(0),
-    s = useDatos('/admin/' + key, rev),
-    [search, ss] = useState(''),
-    [estado, se] = useState(''),
-    [detail, sd] = useState<Data | null>(null),
-    a = useAccion()
-  const exec = (path: string, v: unknown, m = 'POST') =>
-    a.run(async () => {
-      await api(path, m, v)
-      sd(null)
-      r(rev + 1)
-    }, 'Cambios guardados.')
-  const especial = (item?: Data) => (
-    <form
-      className="grid"
-      onSubmit={(e) => {
-        e.preventDefault()
-        const f = new FormData(e.currentTarget)
-        void exec(
-          '/admin/especialidades' + (item ? '/' + item.id : ''),
-          { nombre: f.get('nombre'), activa: f.has('activa') },
-          item ? 'PUT' : 'POST',
-        )
-      }}
-    >
-      <Field label="Nombre de especialidad">
-        <input
-          defaultValue={item?.nombre}
-          name="nombre"
-          required
-          maxLength={80}
-        />
-      </Field>
-      <label>
-        <input
-          name="activa"
-          type="checkbox"
-          defaultChecked={item ? item.activa : true}
-        />{' '}
-        Activa
-      </label>
-      <button disabled={a.busy}>
-        {item ? 'Guardar especialidad' : 'Crear especialidad'}
-      </button>
-    </form>
-  )
-  return (
-    <>
-      <div className="filters">
-        <Field label="Buscar">
-          <input
-            value={search}
-            placeholder="Buscar registro…"
-            onChange={(e) => ss(e.target.value)}
-          />
-        </Field>
-        {tab === 'postulaciones' && (
-          <Field label="Estado">
-            <select value={estado} onChange={(e) => se(e.target.value)}>
-              <option value="">Todos</option>
-              {[
-                'Borrador',
-                'Pendiente',
-                'Requiere correcciones',
-                'Aprobada',
-                'Rechazada',
-              ].map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-          </Field>
-        )}
-      </div>
-      {tab === 'especialidades' && <div className="panel">{especial()}</div>}
-      <Load s={s}>
-        {(rows) => {
-          const hits = rows.filter(
-            (x: Data) =>
-              JSON.stringify(x).toLowerCase().includes(search.toLowerCase()) &&
-              (!estado || x.estado === estado),
-          )
-          return hits.length ? (
-            <div className="tablewrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>{tab === 'moderacion' ? 'Reseña' : 'Nombre'}</th>
-                    <th>Estado</th>
-                    <th>Acciones</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {hits.map((x: Data) => (
-                    <tr key={x.id}>
-                      <td>
-                        <b>{x.nombre || x.texto}</b>
-                        <small>{x.email || x.abogado}</small>
-                      </td>
-                      <td>
-                        <Status
-                          value={
-                            x.estado ||
-                            (tab === 'usuarios'
-                              ? x.activo
-                                ? 'Activa'
-                                : 'Suspendida'
-                              : tab === 'especialidades'
-                                ? x.activa
-                                  ? 'Activa'
-                                  : 'Inactiva'
-                                : x.oculta
-                                  ? 'Oculta'
-                                  : 'Reportada')
-                          }
-                        />
-                      </td>
-                      <td>
-                        <button
-                          className="link"
-                          onClick={() =>
-                            tab === 'postulaciones'
-                              ? go('revision/' + x.id)
-                              : sd(x)
-                          }
-                        >
-                          {tab === 'especialidades' ? 'Editar' : 'Ver detalle'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <Empty>No hay registros que coincidan.</Empty>
-          )
-        }}
-      </Load>
-      {detail && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Detalle del registro"
-          className="overlay"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') sd(null)
-          }}
-        >
-          <article className="panel modal">
-            <button className="link" autoFocus onClick={() => sd(null)}>
-              Cerrar ×
-            </button>
-            <h2>{detail.nombre || 'Moderar reseña'}</h2>
-            {tab === 'especialidades' ? (
-              especial(detail)
-            ) : tab === 'usuarios' ? (
-              <>
-                <p>
-                  {detail.email} · {detail.rol} · {detail.ciudad}
-                </p>
-                {detail.rol !== 'Administrador' && (
-                  <button
-                    disabled={a.busy}
-                    onClick={() => {
-                      if (confirm('¿Cambiar el estado de la cuenta?'))
-                        void exec(
-                          '/admin/usuarios/' + detail.id,
-                          { activo: !detail.activo },
-                          'PUT',
-                        )
-                    }}
-                  >
-                    {detail.activo ? 'Suspender cuenta' : 'Activar cuenta'}
-                  </button>
-                )}
-              </>
-            ) : (
-              <form
-                className="stack"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  void exec(
-                    '/admin/resenas/' + detail.id,
-                    Object.fromEntries(new FormData(e.currentTarget)),
-                  )
-                }}
-              >
-                <p>{detail.texto}</p>
-                <p>
-                  {detail.cliente} · {detail.puntos}/5
-                </p>
-                <Field label="Decisión">
-                  <select name="estado">
-                    <option>Ocultar</option>
-                    <option>Publicar</option>
-                  </select>
-                </Field>
-                <Field label="Motivo de moderación">
-                  <input
-                    name="motivo"
-                    defaultValue={detail.motivo}
-                    maxLength={500}
-                  />
-                </Field>
-                <button>Guardar decisión</button>
-              </form>
-            )}
-            {a.msg}
-          </article>
-        </div>
-      )}
-      {!detail && a.msg}
-    </>
-  )
-}
-export function Revision({ id }: { id: number }) {
-  const s = useDatos('/admin/postulaciones/' + id),
-    areas = useDatos('/admin/especialidades'),
-    a = useAccion()
-  return (
-    <div className="narrow block">
-      <a href="#panel/postulaciones">← Postulaciones</a>
-      <Load s={s}>
-        {(f) => (
-          <div className="panel">
-            <div className="eyebrow">Revisión administrativa</div>
-            <h1>{f.nombre}</h1>
-            <Status value={f.estado} />
-            <FichaResumen f={f} areas={areas.data || []} />
-            <Historial rows={f.revisiones} />
-            {f.estado === 'Pendiente' && (
-              <form
-                className="stack"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  const v = Object.fromEntries(new FormData(e.currentTarget))
-                  if (confirm('¿Registrar esta decisión: ' + v.estado + '?'))
-                    void a.run(async () => {
-                      await api('/admin/postulaciones/' + id, 'POST', v)
-                      go('panel/postulaciones')
-                    }, 'Decisión registrada.')
-                }}
-              >
-                <h2>Decisión</h2>
-                <Field label="Resultado">
-                  <select name="estado">
-                    {['Aprobada', 'Requiere correcciones', 'Rechazada'].map(
-                      (t) => (
-                        <option key={t}>{t}</option>
-                      ),
-                    )}
-                  </select>
-                </Field>
-                <Field label="Observaciones o motivo">
-                  <textarea name="motivo" maxLength={1000} />
-                </Field>
-                <button disabled={a.busy}>Registrar decisión</button>
-                {a.msg}
-              </form>
-            )}
-          </div>
         )}
       </Load>
     </div>

@@ -16,10 +16,42 @@ namespace LegalConecta.Migraciones
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+            modelBuilder.Entity("ArchivoSala", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CasoId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("Datos")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("Mime")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CasoId");
+
+                    b.ToTable("ArchivoSala");
+                });
 
             modelBuilder.Entity("Area", b =>
                 {
@@ -116,6 +148,9 @@ namespace LegalConecta.Migraciones
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("AbogadoLeido")
+                        .HasColumnType("int");
+
                     b.Property<string>("Asunto")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -127,6 +162,9 @@ namespace LegalConecta.Migraciones
                         .HasColumnType("nvarchar(70)");
 
                     b.Property<int>("ClienteId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ClienteLeido")
                         .HasColumnType("int");
 
                     b.Property<string>("Contacto")
@@ -174,6 +212,63 @@ namespace LegalConecta.Migraciones
                     b.ToTable("Casos", null, t =>
                         {
                             t.HasCheckConstraint("CK_Caso_Estado", "[Estado] IN (N'Pendiente',N'Aceptado',N'En curso',N'Finalizado',N'Rechazado',N'Cancelado')");
+                        });
+                });
+
+            modelBuilder.Entity("Cuota", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CasoId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Concepto")
+                        .IsRequired()
+                        .HasMaxLength(90)
+                        .HasColumnType("nvarchar(90)");
+
+                    b.Property<DateTime?>("Confirmada")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("Enviada")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("Importe")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<string>("Observacion")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QrId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ReciboId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QrId");
+
+                    b.HasIndex("ReciboId");
+
+                    b.HasIndex("CasoId", "Orden")
+                        .IsUnique();
+
+                    b.ToTable("Cuotas", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Cuota_Importe", "[Importe] > 0 AND [Orden] BETWEEN 1 AND 12");
+
+                            t.HasCheckConstraint("CK_Cuota_Recibo", "([Enviada] IS NULL AND [ReciboId] IS NULL AND [Confirmada] IS NULL) OR ([Enviada] IS NOT NULL AND [ReciboId] IS NOT NULL)");
                         });
                 });
 
@@ -350,6 +445,57 @@ namespace LegalConecta.Migraciones
                         });
                 });
 
+            modelBuilder.Entity("EventoAdmin", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Accion")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Modulo")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Referencia")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<int>("RegistroId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ResponsableId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Fecha");
+
+                    b.HasIndex("ResponsableId");
+
+                    b.HasIndex("Modulo", "RegistroId", "Id");
+
+                    b.ToTable("ActividadAdministrativa", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Actividad_Motivo", "[Accion] NOT IN (N'Bloqueo',N'Rechazada',N'Requiere correcciones') OR LEN(LTRIM(RTRIM([Motivo]))) > 0");
+                        });
+                });
+
             modelBuilder.Entity("Favorito", b =>
                 {
                     b.Property<int>("PersonaId")
@@ -477,6 +623,52 @@ namespace LegalConecta.Migraciones
                         });
                 });
 
+            modelBuilder.Entity("LlamadaActiva", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("CasoId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("Contestada")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Destino")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DestinoHasta")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Oferta")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Origen")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("OrigenHasta")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Respuesta")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("Video")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CasoId")
+                        .IsUnique();
+
+                    b.HasIndex("Destino");
+
+                    b.HasIndex("Origen");
+
+                    b.ToTable("LlamadaActiva");
+                });
+
             modelBuilder.Entity("Mensaje", b =>
                 {
                     b.Property<int>("Id")
@@ -484,6 +676,9 @@ namespace LegalConecta.Migraciones
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ArchivoId")
+                        .HasColumnType("int");
 
                     b.Property<int>("AutorId")
                         .HasColumnType("int");
@@ -494,16 +689,24 @@ namespace LegalConecta.Migraciones
                     b.Property<DateTime>("Fecha")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("Segundos")
+                        .HasColumnType("int");
+
                     b.Property<string>("Texto")
                         .IsRequired()
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<bool?>("VideoLlamada")
+                        .HasColumnType("bit");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("ArchivoId");
 
                     b.HasIndex("AutorId");
 
-                    b.HasIndex("CasoId");
+                    b.HasIndex("CasoId", "Id");
 
                     b.ToTable("Mensaje");
                 });
@@ -812,6 +1015,15 @@ namespace LegalConecta.Migraciones
                     b.ToTable("Revision");
                 });
 
+            modelBuilder.Entity("ArchivoSala", b =>
+                {
+                    b.HasOne("Caso", null)
+                        .WithMany()
+                        .HasForeignKey("CasoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Area", b =>
                 {
                     b.HasOne("Especialidad", "Especialidad")
@@ -880,6 +1092,26 @@ namespace LegalConecta.Migraciones
                     b.Navigation("Ficha");
                 });
 
+            modelBuilder.Entity("Cuota", b =>
+                {
+                    b.HasOne("Caso", null)
+                        .WithMany()
+                        .HasForeignKey("CasoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("ArchivoSala", null)
+                        .WithMany()
+                        .HasForeignKey("QrId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("ArchivoSala", null)
+                        .WithMany()
+                        .HasForeignKey("ReciboId")
+                        .OnDelete(DeleteBehavior.NoAction);
+                });
+
             modelBuilder.Entity("Documento", b =>
                 {
                     b.HasOne("Caso", null)
@@ -922,6 +1154,17 @@ namespace LegalConecta.Migraciones
                         .OnDelete(DeleteBehavior.NoAction);
                 });
 
+            modelBuilder.Entity("EventoAdmin", b =>
+                {
+                    b.HasOne("Persona", "Responsable")
+                        .WithMany()
+                        .HasForeignKey("ResponsableId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Responsable");
+                });
+
             modelBuilder.Entity("Favorito", b =>
                 {
                     b.HasOne("Ficha", null)
@@ -948,8 +1191,34 @@ namespace LegalConecta.Migraciones
                     b.Navigation("Persona");
                 });
 
+            modelBuilder.Entity("LlamadaActiva", b =>
+                {
+                    b.HasOne("Caso", null)
+                        .WithMany()
+                        .HasForeignKey("CasoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Persona", null)
+                        .WithMany()
+                        .HasForeignKey("Destino")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Persona", null)
+                        .WithMany()
+                        .HasForeignKey("Origen")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Mensaje", b =>
                 {
+                    b.HasOne("ArchivoSala", "Archivo")
+                        .WithMany()
+                        .HasForeignKey("ArchivoId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Persona", "Autor")
                         .WithMany()
                         .HasForeignKey("AutorId")
@@ -961,6 +1230,8 @@ namespace LegalConecta.Migraciones
                         .HasForeignKey("CasoId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.Navigation("Archivo");
 
                     b.Navigation("Autor");
                 });
